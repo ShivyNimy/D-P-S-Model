@@ -6,754 +6,596 @@
 <title>DPS Firozabad — 3D Campus</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{overflow:hidden;font-family:'Segoe UI',Arial,sans-serif;background:#87CEEB}
-canvas{display:block}
-#load{position:fixed;inset:0;background:linear-gradient(135deg,#0d47a1,#b71c1c);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:999;color:#fff;transition:opacity .8s}
-#load h1{font-size:2.5em;color:#FFD700}
-#load h2{font-size:1.1em;font-weight:300;margin:8px 0 25px;opacity:.9}
-.ldr{width:45px;height:45px;border:4px solid rgba(255,255,255,.2);border-top-color:#FFD700;border-radius:50%;animation:spin 1s infinite linear}
-@keyframes spin{to{transform:rotate(360deg)}}
-#go{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:998;display:flex;justify-content:center;align-items:center;cursor:pointer}
-#gb{background:linear-gradient(135deg,#0d47a1,#b71c1c);padding:35px;border-radius:16px;text-align:center;color:#fff;border:3px solid #FFD700;max-width:500px}
-#gb h1{color:#FFD700;font-size:2em;margin-bottom:5px}
-#gb p{margin:8px 0;line-height:1.5;font-size:.92em}
-.k{display:inline-block;background:#333;padding:2px 8px;border-radius:4px;margin:1px 3px;font-family:monospace;border:1px solid #555}
-#gb .goh{margin-top:15px;color:#FFD700;animation:pulse 1.5s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
-#hud{position:fixed;top:12px;left:12px;z-index:100;background:rgba(0,0,0,.75);color:#fff;padding:12px 18px;border-radius:10px;max-width:300px;border-left:4px solid #FFD700}
-#hud h3{color:#FFD700;font-size:1.1em}
-#ri{position:fixed;top:12px;right:12px;z-index:100;background:rgba(13,71,161,.9);color:#fff;padding:14px;border-radius:10px;max-width:290px;display:none;border-left:4px solid #FFD700}
-#ri h3{color:#FFD700;margin-bottom:5px}
-#ri p{font-size:.85em;line-height:1.4}
-#ct{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:100;background:rgba(0,0,0,.7);color:#fff;padding:8px 18px;border-radius:20px;font-size:.78em;white-space:nowrap}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Segoe UI',Arial,sans-serif}
+#cv{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1}
+#load{position:fixed;inset:0;background:linear-gradient(135deg,#0d47a1,#b71c1c);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:999;color:#fff;transition:opacity .6s}
+#load h1{font-size:2.4em;color:#FFD700;text-shadow:2px 2px 6px rgba(0,0,0,.5)}
+#load p{margin-top:10px;font-size:1em;opacity:.8}
+.ldr{width:40px;height:40px;border:4px solid rgba(255,255,255,.2);border-top-color:#FFD700;border-radius:50%;animation:sp 1s infinite linear;margin-top:20px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#go{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:998;display:flex;justify-content:center;align-items:center;cursor:pointer}
+#gb{background:linear-gradient(135deg,#0d47a1,#b71c1c);padding:30px 40px;border-radius:16px;text-align:center;color:#fff;border:3px solid #FFD700;max-width:480px}
+#gb h1{color:#FFD700;font-size:1.8em;margin-bottom:5px}
+#gb p{margin:8px 0;line-height:1.5;font-size:.9em}
+.k{display:inline-block;background:#333;padding:2px 8px;border-radius:4px;margin:1px 2px;font-family:monospace;border:1px solid #555;font-size:.85em}
+#gb .goh{margin-top:15px;color:#FFD700;animation:pu 1.5s infinite}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.5}}
+#hud{position:fixed;top:10px;left:10px;z-index:100;background:rgba(0,0,0,.7);color:#fff;padding:10px 15px;border-radius:8px;max-width:280px;border-left:4px solid #FFD700;font-size:.9em}
+#hud h3{color:#FFD700;font-size:1.05em;margin-bottom:3px}
+#ri{position:fixed;top:10px;right:10px;z-index:100;background:rgba(13,71,161,.88);color:#fff;padding:12px 15px;border-radius:8px;max-width:280px;display:none;border-left:4px solid #FFD700;font-size:.85em}
+#ri h3{color:#FFD700;margin-bottom:4px}
+#ct{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:100;background:rgba(0,0,0,.7);color:#fff;padding:7px 15px;border-radius:20px;font-size:.75em;white-space:nowrap}
 #ct b{color:#FFD700}
-#fp{position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:100;display:flex;flex-direction:column;gap:5px}
-.fb{background:rgba(0,0,0,.7);color:#fff;border:2px solid #FFD700;width:46px;height:46px;border-radius:8px;cursor:pointer;font-weight:700;font-family:inherit}
+#fp{position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:100;display:flex;flex-direction:column;gap:4px}
+.fb{background:rgba(0,0,0,.7);color:#fff;border:2px solid #FFD700;width:44px;height:44px;border-radius:8px;cursor:pointer;font-weight:700;font-family:inherit;font-size:.85em}
 .fb.on{background:#FFD700;color:#000}
-#mm{position:fixed;bottom:10px;right:10px;width:150px;height:150px;background:rgba(0,0,0,.6);border:3px solid #FFD700;border-radius:8px;z-index:100}
-#mmc{width:100%;height:100%}
-#xh{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:3px;height:3px;background:rgba(255,255,255,.6);border-radius:50%;z-index:100;pointer-events:none}
-#cv{position:fixed;inset:0}
-#cv canvas{width:100%!important;height:100%!important;display:block}
+#mm{position:fixed;bottom:8px;right:8px;width:140px;height:140px;background:rgba(0,0,0,.6);border:3px solid #FFD700;border-radius:8px;z-index:100}
+#mmc{width:100%;height:100%;display:block}
+#xh{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:3px;height:3px;background:rgba(255,255,255,.5);border-radius:50%;z-index:100;pointer-events:none}
+#err{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#b71c1c;color:#fff;padding:20px 30px;border-radius:10px;z-index:2000;display:none;max-width:500px;font-family:monospace;font-size:.9em;white-space:pre-wrap}
 </style>
 </head>
 <body>
-<div id="load"><h1>🏫 Delhi Public School</h1><h2>Firozabad — Loading Campus...</h2><div class="ldr"></div></div>
+<div id="load"><h1>🏫 Delhi Public School</h1><p>Firozabad — Loading...</p><div class="ldr"></div></div>
 <div id="go" onclick="begin()"><div id="gb">
 <h1>🏫 Delhi Public School, Firozabad</h1>
-<p style="margin-top:12px">Explore the full campus in 3D — walk into buildings, visit every classroom, labs, dance room, music room, library, basement & more.</p>
-<p><b>Move:</b> <span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> &nbsp; <b>Look:</b> <span class="k">Mouse</span> &nbsp; <b>Run:</b> <span class="k">Shift</span></p>
-<p><b>Jump:</b> <span class="k">Space</span> &nbsp;|&nbsp; Walk through doors to enter rooms</p>
-<p class="goh">▸ Click to start ◂</p>
+<p style="margin-top:10px">Explore the full DPS Firozabad campus in 3D. Walk into buildings, visit classrooms, labs, dance room, music room, library & more.</p>
+<p><b>Move:</b> <span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> &nbsp; <b>Look:</b> <span class="k">Mouse</span></p>
+<p><b>Run:</b> <span class="k">Shift</span> &nbsp; <b>Jump:</b> <span class="k">Space</span></p>
+<p class="goh">▸ Click anywhere to start ◂</p>
 </div></div>
+<div id="cv"></div>
 <div id="hud"><h3>📍 DPS Firozabad</h3><p id="loc">Main Gate</p></div>
 <div id="ri"><h3 id="rn"></h3><p id="rd"></p></div>
-<div id="ct"><b>WASD</b> Move · <b>Mouse</b> Look · <b>Shift</b> Run · <b>Space</b> Jump · <b>Esc</b> release</div>
+<div id="ct"><b>WASD</b> Move · <b>Mouse</b> Look · <b>Shift</b> Run · <b>Space</b> Jump · <b>Esc</b> release mouse</div>
 <div id="fp"><button class="fb" data-f="2">2F</button><button class="fb" data-f="1">1F</button><button class="fb on" data-f="0">GF</button><button class="fb" data-f="-1">B</button></div>
-<div id="mm"><canvas id="mmc" width="150" height="150"></canvas></div>
+<div id="mm"><canvas id="mmc" width="140" height="140"></canvas></div>
 <div id="xh"></div>
-<div id="cv"></div>
-<script src="vendor/three.min.js"></script>
+<div id="err"></div>
+
 <script>
-// Safety: always hide loading after 3s no matter what
-setTimeout(function(){
-  var l=document.getElementById('load'); if(l) l.style.display='none';
-},3000);
-window.addEventListener('error',function(e){
-  alert('Error: '+e.message+'\nLine: '+e.lineno);
-  var l=document.getElementById('load'); if(l) l.style.display='none';
-});
-// ======== DPS FIROZABAD 3D CAMPUS ========
-const FH=4, PH=1.7, PR=0.35, G=25, WSPD=5, RSPD=8.5, JV=9;
-let scene,camera,renderer;
-let keys={}, vel=new THREE.Vector3();
-let pos=new THREE.Vector3(0,PH,70);
-let yaw=0, pitch=0; // yaw=0 faces -Z (north, into campus)
-let started=false, grounded=false;
-let walls=[], floors=[], rooms=[], stairs=[];
-let curRoom=null, curFloor=0;
-let lastT=performance.now();
-
-// ---- Helpers ----
-function mat(c,o={}){return new THREE.MeshStandardMaterial({color:c,roughness:.75,...o})}
-function mk(geo,m,x,y,z,rx,ry,rz){
-  const me=new THREE.Mesh(geo,m);
-  me.position.set(x,y,z);
-  if(rx)me.rotation.x=rx;
-  if(ry)me.rotation.y=ry;
-  if(rz)me.rotation.z=rz;
-  me.castShadow=true;me.receiveShadow=true;
-  scene.add(me);
-  return me;
-}
-function box(w,h,d,m,x,y,z){return mk(new THREE.BoxGeometry(w,h,d),m,x,y,z)}
-function plane(w,d,m,x,y,z,rx){return mk(new THREE.PlaneGeometry(w,d),m,x,y,z,rx||-Math.PI/2)}
-function cyl(rT,rB,h,s,m,x,y,z){return mk(new THREE.CylinderGeometry(rT,rB,h,s),m,x,y,z)}
-function sph(r,m,x,y,z){return mk(new THREE.SphereGeometry(r,8,6),m,x,y,z)}
-
-function addWall(x1,z1,x2,z2,y1,y2,c){
-  const w=Math.abs(x2-x1)||.35,d=Math.abs(z2-z1)||.35,h=y2-y1;
-  box(w,h,d,mat(c||0xfff8e7),(x1+x2)/2,y1+h/2,(z1+z2)/2);
-  walls.push({minX:Math.min(x1,x2),maxX:Math.max(x1,x2),minZ:Math.min(z1,z2),maxZ:Math.max(z1,z2),minY:y1,maxY:y2});
-}
-function addFloor(y,x1,z1,x2,z2,c){
-  plane(x2-x1,z2-z1,mat(c||0xe8dcc8),(x1+x2)/2,y+.01,(z1+z2)/2);
-  floors.push({y,minX:x1,maxX:x2,minZ:z1,maxZ:z2});
-}
-function addWin(x,z,y,w,h,rot){
-  const fm=mat(0xffffff);
-  box(w,.1,.1,fm,0,h/2,0);box(w,.1,.1,fm,0,-h/2,0);
-  box(.1,h,.1,fm,-w/2,0,0);box(.1,h,.1,fm,w/2,0,0);
-  box(w,.06,.08,fm,0,0,0);box(.06,h,.08,fm,0,0,0);
-  box(w-.2,h-.2,.04,mat(0x89cff0,{transparent:true,opacity:.4,roughness:.1}),0,0,.03);
-  const g=scene.children[scene.children.length-1].parent;
-  g.position.set(x,y,z);if(rot)g.rotation.y=rot;
-}
-// Simpler: build a window as a group manually
-function makeWin(x,z,y,w,h,rot){
-  const g=new THREE.Group();
-  const fm=mat(0xffffff);
-  g.add(box(w,.1,.12,fm,0,h/2,0));g.add(box(w,.1,.12,fm,0,-h/2,0));
-  g.add(box(.12,h,.12,fm,-w/2,0,0));g.add(box(.12,h,.12,fm,w/2,0,0));
-  g.add(box(w,.06,.1,fm,0,0,0));g.add(box(.06,h,.1,fm,0,0,0));
-  g.add(box(w-.2,h-.2,.04,mat(0x89cff0,{transparent:true,opacity:.4,roughness:.1}),0,0,.04));
-  g.position.set(x,y,z);if(rot)g.rotation.y=rot;
-  scene.add(g);
-}
-function label(txt,x,y,z,rot,w){
-  const c=document.createElement('canvas');c.width=256;c.height=64;
-  const ctx=c.getContext('2d');
-  ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(0,0,256,64);
-  ctx.fillStyle='#FFD700';ctx.font='bold 24px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(txt,128,32);
-  const t=new THREE.CanvasTexture(c);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w||3,(w||3)*.25),new THREE.MeshBasicMaterial({map:t,transparent:true}));
-  m.position.set(x,y,z);if(rot)m.rotation.y=rot;
-  scene.add(m);
-}
-function addStair(x,z,w,nf){
-  const steps=16,sd=.3,sh=FH/steps,td=steps*sd;
-  for(let f=0;f<nf;f++){
-    const by=f*FH;
-    for(let i=0;i<steps;i++) box(w,sh,sd,mat(0xbcaaa4),x,by+sh*(i+.5),z-td/2+i*sd);
-    for(let s=-1;s<=1;s+=2) box(.08,1,td,mat(0x78909c,{metalness:.4}),x+s*(w/2+.2),by+FH/2,z);
-    stairs.push({minX:x-w/2-.5,maxX:x+w/2+.5,minZ:z-td/2-.5,maxZ:z+td/2+.5,by,ty:by+FH,z,td});
+// Try loading three.js - try local first, fall back to CDN
+(function loadThree(){
+  function tryLoad(src, cb){
+    var s=document.createElement('script');
+    s.src=src;s.onload=cb;s.onerror=function(){
+      if(src.indexOf('unpkg')===-1){
+        tryLoad('https://unpkg.com/three@0.128.0/build/three.min.js',cb);
+      } else {
+        showErr('Failed to load Three.js from both local vendor/ and CDN. Please check your internet connection.');
+      }
+    };
+    document.head.appendChild(s);
   }
-}
+  function showErr(msg){
+    var e=document.getElementById('err');
+    e.textContent=msg;e.style.display='block';
+    document.getElementById('load').style.display='none';
+  }
+  tryLoad('vendor/three.min.js', init);
+})();
 
-// ---- Build World ----
-function build(){
-  scene.add(new THREE.AmbientLight(0xffffff,.55));
-  const sun=new THREE.DirectionalLight(0xfff8dc,.85);
-  sun.position.set(60,120,80);sun.castShadow=true;
-  sun.shadow.mapSize.set(2048,2048);
-  sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;sun.shadow.camera.far=400;
-  scene.add(sun);
-  const fill=new THREE.DirectionalLight(0xb3d9ff,.25);fill.position.set(-50,40,-60);scene.add(fill);
+function init(){
+  try {
+    if(typeof THREE==='undefined'){showErr('Three.js failed to load');return;}
+    var FH=4,PH=1.7,PR=0.35,G=25,WSPD=5,RSPD=8.5,JV=9;
+    var scene,camera,renderer;
+    var keys={},vel=new THREE.Vector3();
+    var pos=new THREE.Vector3(0,PH,70);
+    var yaw=0,pitch=0;
+    var started=false,grounded=false;
+    var walls=[],floors=[],rooms=[],stairs=[];
+    var curRoom=null,curFloor=0;
+    var lastT=performance.now();
 
-  // Ground
-  plane(400,400,mat(0x7cb342,{roughness:.9}),0,0,0);
-  floors.push({y:0,minX:-200,maxX:200,minZ:-200,maxZ:200});
-
-  // Road
-  plane(14,120,mat(0x424242,{roughness:.85}),0,.02,150);
-  for(let i=0;i<20;i++) plane(.3,3,mat(0xffffff),0,.03,80+i*5);
-
-  // Paths
-  plane(6,50,mat(0xd4c4a8),0,.02,45);
-  plane(40,5,mat(0xd4c4a8),-50,.02,25,Math.PI/2);
-  plane(40,5,mat(0xd4c4a8),50,.02,25,Math.PI/2);
-
-  // Plaza
-  mk(new THREE.CircleGeometry(12,32),mat(0xc9a96a),0,.02,60);
-  cyl(4,5,.6,16,mat(0x9e9e9e,{metalness:.4}),0,.3,60);
-  cyl(3.5,3.5,.2,16,mat(0x4fc3f7,{transparent:true,opacity:.7}),0,.7,60);
-
-  // Flagpole
-  cyl(.12,.15,18,8,mat(0xc0c0c0,{metalness:.7}),-25,9,60);
-  plane(3,2,mat(0xff6f00,{side:THREE.DoubleSide}),-26.5,16,65);
-
-  trees();
-  boundary();
-  mainBuilding();
-  prePrimary();
-  auditorium();
-  cafeteria();
-  sports();
-  parking();
-}
-
-function trees(){
-  const ps=[[-28,55],[-15,62],[-42,38],[-65,8],[-78,32],[28,55],[40,62],[52,42],
-    [-60,-8],[-35,-12],[2,-85],[-48,-85],[48,-85],[-88,-48],[88,-48],
-    [-108,52],[108,52],[-95,-85],[95,-85],[-25,-32],[-68,-32],[68,-32],
-    [-8,-38],[-88,12],[-102,92],[102,92],[-92,112],[92,112],[42,-8],[-50,2],
-    [-78,-58],[78,-58],[0,78],[-38,-58],[38,-58]];
-  ps.forEach(([x,z])=>{
-    const h=2.5+Math.random()*2;
-    cyl(.2,.35,h,7,mat(0x5d4037),x,h/2,z);
-    const lc=[0x2e7d32,0x388e3c,0x1b5e20][Math.floor(Math.random()*3)];
-    sph(2+Math.random()*.4,mat(lc),x,h+1,z);
-  });
-}
-
-function boundary(){
-  const h=2.5;
-  addWall(-115,-115,115,-115,0,h);
-  addWall(-115,-115,-115,115,0,h);
-  addWall(115,-115,115,115,0,h);
-  addWall(-115,115,-9,115,0,h);
-  addWall(9,115,115,115,0,h);
-  box(2,4.5,2,mat(0x8d6e63),-7,2.25,115);
-  box(2,4.5,2,mat(0x8d6e63),7,2.25,115);
-  walls.push({minX:-8,maxX:-6,minZ:114,maxZ:116,minY:0,maxY:4.5});
-  walls.push({minX:6,maxX:8,minZ:114,maxZ:116,minY:0,maxY:4.5});
-  box(7,3.5,.25,mat(0x1b5e20,{metalness:.3}),-3.5,1.75,115);
-  box(7,3.5,.25,mat(0x1b5e20,{metalness:.3}),3.5,1.75,115);
-  label('🏫 DPS FIROZABAD',0,5.2,113,Math.PI,20);
-  box(4,3,4,mat(0xffffff),18,1.5,108);
-  walls.push({minX:16,maxX:20,minZ:106,maxZ:110,minY:0,maxY:3});
-}
-
-// ---- MAIN SCHOOL BUILDING ----
-// Building center at (0, BZ), facing +Z (south, toward gate). hW half-width, hD half-depth.
-// Front at z=BZ+hD (south), back at z=BZ-hD (north).
-function mainBuilding(){
-  const BZ=8, hW=28, hD=16;
-  const frontZ=BZ+hD, backZ=BZ-hD; // frontZ=24, backZ=-8
-  // Building spans: x[-28,28], z[-8,24]
-  // Central corridor: x[-25,25], z[2,16]
-  // Left wing rooms: x[-28,-8], z[-8,24]
-  // Right wing rooms: x[8,28], z[-8,24]
-  // Entrance at front (z=24) centered
-
-  for(let f=0;f<3;f++){
-    const y=f*FH;
-    // Front wall (south, z=frontZ) with door opening on GF
-    if(f===0){
-      addWall(-hW,frontZ,-8,frontZ,y,y+FH);
-      addWall(8,frontZ,hW,frontZ,y,y+FH);
-      addWall(-hW,frontZ,hW,frontZ,y+3.5,y+FH); // lintel
-    } else {
-      addWall(-hW,frontZ,hW,frontZ,y,y+FH);
-      for(let i=0;i<7;i++) makeWin(-24+i*8,frontZ-.3,y+2,3,2);
+    // ---- Materials & geometry helpers ----
+    function M(c,o){o=o||{};return new THREE.MeshStandardMaterial({color:c,roughness:o.roughness!=null?o.roughness:.7,metalness:o.metalness||0,transparent:o.transparent||false,opacity:o.opacity!=null?o.opacity:1,side:o.side});}
+    function mk(geo,m,x,y,z,rx,ry,rz){
+      var me=new THREE.Mesh(geo,m);me.position.set(x,y,z);
+      if(rx)me.rotation.x=rx;if(ry)me.rotation.y=ry;if(rz)me.rotation.z=rz;
+      me.castShadow=true;me.receiveShadow=true;scene.add(me);return me;
     }
-    // Back wall
-    addWall(-hW,backZ,hW,backZ,y,y+FH);
-    for(let i=0;i<6;i++) makeWin(-20+i*8,backZ+.3,y+2,3,2,Math.PI);
-    // Side walls
-    addWall(-hW,backZ,-hW,frontZ,y,y+FH);
-    addWall(hW,backZ,hW,frontZ,y,y+FH);
-    for(let i=0;i<4;i++){
-      makeWin(-hW-.3,backZ+5+i*7,y+2,3,2,Math.PI/2);
-      makeWin(hW+.3,backZ+5+i*7,y+2,3,2,-Math.PI/2);
+    function box(w,h,d,m,x,y,z){return mk(new THREE.BoxGeometry(w,h,d),m,x,y,z)}
+    function pln(w,d,m,x,y,z,rx){return mk(new THREE.PlaneGeometry(w,d),m,x,y,z,rx==null?-Math.PI/2:rx)}
+    function cyl(rt,rb,h,s,m,x,y,z){return mk(new THREE.CylinderGeometry(rt,rb,h,s||8),m,x,y,z)}
+    function sph(r,m,x,y,z){return mk(new THREE.SphereGeometry(r,8,6),m,x,y,z)}
+    function cone(r,h,s,m,x,y,z){return mk(new THREE.ConeGeometry(r,h,s||4),m,x,y,z)}
+    function tor(rt,rtb,rs,m,x,y,z){var me=new THREE.Mesh(new THREE.TorusGeometry(rt,rtb,8,rs||16),m);me.position.set(x,y,z);scene.add(me);return me;}
+
+    function addWall(x1,z1,x2,z2,y1,y2,c){
+      var w=Math.abs(x2-x1)||.35,d=Math.abs(z2-z1)||.35,h=y2-y1;
+      if(w<0.01||d<0.01)return;
+      box(w,h,d,M(c||0xfff8e7),(x1+x2)/2,y1+h/2,(z1+z2)/2);
+      walls.push({minX:Math.min(x1,x2),maxX:Math.max(x1,x2),minZ:Math.min(z1,z2),maxZ:Math.max(z1,z2),minY:y1,maxY:y2});
     }
-  }
-
-  // DPS sign on front
-  label('DELHI PUBLIC SCHOOL',0,FH+2.6,frontZ+.6,0,22);
-  label('FIROZABAD',0,FH+0.6,frontZ+.6,0,12);
-
-  // Portico over entrance
-  box(16,.4,7,mat(0x8b0000),0,FH-.2,frontZ+3.5);
-  for(let i=0;i<5;i++){
-    const px=-7+i*3.5;
-    box(.7,FH,.7,mat(0xffffff),px,FH/2,frontZ+3.5);
-    walls.push({minX:px-.4,maxX:px+.4,minZ:frontZ+3,maxZ:frontZ+4,minY:0,maxY:FH});
-  }
-  // Portico floor at ground level
-  box(14,.2,7,mat(0xbcaaa4),0,.1,frontZ+3.5);
-  floors.push({y:.2,minX:-8,maxX:8,minZ:frontZ,maxZ:frontZ+7});
-  // Entrance doors
-  box(2.5,3.5,.15,mat(0x4a1c1c),-1.5,1.75,frontZ-.1);
-  box(2.5,3.5,.15,mat(0x4a1c1c),1.5,1.75,frontZ-.1);
-
-  // Roofs
-  box(hW*2+2,.5,8,mat(0x8b0000),0,3*FH+.25,frontZ-1);
-  box(12,.5,hD*2-12,mat(0x8b0000),-hW+6,3*FH+.25,BZ);
-  box(12,.5,hD*2-12,mat(0x8b0000),hW-6,3*FH+.25,BZ);
-  box(hW*2-24,.5,8,mat(0x8b0000),0,3*FH+.25,backZ+10);
-
-  // Water tank
-  box(3,18,3,mat(0xf5f5dc),hW-5,9,frontZ-5);
-  walls.push({minX:hW-7,maxX:hW-3,minZ:frontZ-7,maxZ:frontZ-3,minY:0,maxY:18});
-  cyl(2.5,2.5,4,8,mat(0x455a64,{metalness:.3}),hW-5,20,frontZ-5);
-
-  // Corridor floors & ceilings
-  for(let f=0;f<3;f++){
-    addFloor(f*FH,-hW+3,2,hW-3,frontZ,0xe8dcc8);
-    const cl=plane(hW*2-6,frontZ-4,mat(0xffffff),0,(f+1)*FH-.02,2+(frontZ-2)/2);
-    cl.rotation.x=Math.PI/2;
-    if(f>0){
-      box(hW*2-6,1,.1,mat(0xb0bec5,{metalness:.3}),0,f*FH+.5,2);
-      box(hW*2-6,1,.1,mat(0xb0bec5,{metalness:.3}),0,f*FH+.5,frontZ-2);
+    function addFloor(y,x1,z1,x2,z2,c){
+      pln(x2-x1,z2-z1,M(c||0xe8dcc8),(x1+x2)/2,y+.01,(z1+z2)/2);
+      floors.push({y:y,minX:x1,maxX:x2,minZ:z1,maxZ:z2});
     }
-  }
+    function makeWin(x,z,y,w,h,rot){
+      var g=new THREE.Group();
+      var fm=M(0xffffff);
+      g.add(box(w,.08,.1,fm,0,h/2,0));g.add(box(w,.08,.1,fm,0,-h/2,0));
+      g.add(box(.08,h,.1,fm,-w/2,0,0));g.add(box(.08,h,.1,fm,w/2,0,0));
+      g.add(box(w,.05,.08,fm,0,0,0));g.add(box(.05,h,.08,fm,0,0,0));
+      g.add(box(w-.15,h-.15,.03,M(0x89cff0,{transparent:true,opacity:.35,roughness:.1}),0,0,.04));
+      g.position.set(x,y,z);if(rot)g.rotation.y=rot;scene.add(g);
+    }
+    function label(txt,x,y,z,rot,w){
+      w=w||3;
+      var c=document.createElement('canvas');c.width=256;c.height=64;
+      var ctx=c.getContext('2d');
+      ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(0,0,256,64);
+      ctx.fillStyle='#FFD700';ctx.font='bold 22px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(txt.substring(0,22),128,32);
+      var t=new THREE.CanvasTexture(c);
+      var me=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.25),new THREE.MeshBasicMaterial({map:t,transparent:true}));
+      me.position.set(x,y,z);if(rot)me.rotation.y=rot;scene.add(me);
+    }
+    function addStair(x,z,w,nf){
+      var steps=16,sd=.28,sh=FH/steps,td=steps*sd;
+      for(var f=0;f<nf;f++){
+        var by=f*FH;
+        for(var i=0;i<steps;i++) box(w,sh,sd,M(0xbcaaa4),x,by+sh*(i+.5),z-td/2+i*sd);
+        for(var s=-1;s<=1;s+=2) box(.07,.9,td,M(0x78909c,{metalness:.4}),x+s*(w/2+.15),by+FH/2,z);
+        stairs.push({minX:x-w/2-.4,maxX:x+w/2+.4,minZ:z-td/2-.4,maxZ:z+td/2+.4,by:by,ty:by+FH,z:z,td:td});
+      }
+    }
 
-  // Stairs (right side of corridor, going up through all floors)
-  addStair(6,BZ+2,2.5,3);
-  // Stairwell walls (protect from falling on upper floors)
-  for(let f=0;f<3;f++){
-    addWall(7.5,0,7.5,frontZ-2,f*FH,(f+1)*FH); // right side of stairs
-  }
+    // ============ BUILD WORLD ============
+    function build(){
+      // Lights
+      scene.add(new THREE.AmbientLight(0xffffff,.6));
+      var sun=new THREE.DirectionalLight(0xfff8dc,.8);
+      sun.position.set(60,100,80);sun.castShadow=true;
+      sun.shadow.mapSize.set(1024,1024);
+      var sc=sun.shadow.camera;sc.left=-150;sc.right=150;sc.top=150;sc.bottom=-150;sc.far=350;
+      scene.add(sun);
+      var fill=new THREE.DirectionalLight(0xb3d9ff,.3);fill.position.set(-50,50,-60);scene.add(fill);
 
-  // Basement
-  buildBasement(BZ,hW,frontZ,backZ);
-  // Rooms
-  buildRooms(BZ,hW,frontZ,backZ);
-}
+      // Ground
+      pln(400,400,M(0x7cb342,{roughness:.9}),0,0,0);
+      floors.push({y:0,minX:-200,maxX:200,minZ:-200,maxZ:200});
 
-function buildBasement(BZ,hW,frontZ,backZ){
-  const by=-FH;
-  addFloor(by,-hW+3,backZ+2,hW-3,frontZ-2,0x555555);
-  // Ceiling
-  plane(hW*2-6,frontZ-backZ-4,mat(0x424242),0,-.02,BZ);
-  // Stairs down to basement (near main stairs)
-  const steps=16,sd=.3,sh=FH/steps,td=steps*sd;
-  for(let i=0;i<steps;i++) box(2.5,sh,sd,mat(0x616161),6,by+FH-sh*(i+.5),BZ+4+i*sd);
-  stairs.push({minX:4.5,maxX:7.5,minZ:BZ+1,maxZ:BZ+10,by,ty:0,z:BZ+4,td});
+      // Road (south, +z)
+      pln(14,120,M(0x424242,{roughness:.85}),0,.02,150);
+      for(var i=0;i<20;i++) pln(.3,2.5,M(0xffffff),0,.03,80+i*5);
 
-  // Rooms - manual layout for basement
-  addRoom('Basement Storage','Underground storage for supplies & equipment.',-1,-28,backZ+2,-10,4,roomFurnish('storage'));
-  addRoom('Multipurpose Hall','Large hall for exams and events.',-1,-8,backZ+2,20,frontZ-2,roomFurnish('hall'));
-  addRoom('Server Room','IT server room with network racks.',-1,-28,4,-10,frontZ-2,roomFurnish('server'));
-}
+      // Paths
+      pln(6,50,M(0xd4c4a8),0,.02,45);
+      pln(35,5,M(0xd4c4a8),-45,.02,25,Math.PI/2);
+      pln(35,5,M(0xd4c4a8),45,.02,25,Math.PI/2);
 
-// Room: box from (x1,z1) to (x2,z2), opens to corridor on shortest side
-function addRoom(name,desc,floor,x1,z1,x2,z2,furnish){
-  const y=floor*FH, cx=(x1+x2)/2, cz=(z1+z2)/2, rw=x2-x1, rd=z2-z1;
-  // Figure out which side is the corridor: rooms are in left (x<0) and right (x>0) wings
-  // For left wing (cx<0): corridor is to the east (x2 side)
-  // For right wing (cx>0): corridor is to the west (x1 side)
-  const leftWing = cx < -5;
-  const rightWing = cx > 5;
-  const isLeft = leftWing;
-  const corX = leftWing ? x2 : (rightWing ? x1 : -10); // corridor-side X
-  const outerX = leftWing ? x1 : (rightWing ? x2 : -28); // outer wall X
-  const dw=1.3, dH=2.5;
+      // Fountain plaza
+      mk(new THREE.CircleGeometry(12,24),M(0xc9a96a),0,.02,60);
+      cyl(4,5,.6,12,M(0x9e9e9e,{metalness:.4}),0,.3,60);
+      cyl(3.5,3.5,.2,12,M(0x4fc3f7,{transparent:true,opacity:.7}),0,.7,60);
 
-  // Floor
-  const fc = floor===-1 ? 0x555555 :
-             name.includes('Dance') ? 0xdeb887 :
-             name.includes('Library') ? 0xc8b898 : 0xd2b48c;
-  addFloor(y,x1,z1,x2,z2,fc);
+      // Flagpole
+      cyl(.1,.15,18,8,M(0xc0c0c0,{metalness:.7}),-25,9,55);
+      pln(3,2,M(0xff6f00,{side:THREE.DoubleSide}),-26.5,16,55);
 
-  // Outer wall (with windows)
-  addWall(outerX,z1,outerX,z2,y,y+FH);
-  const nWin=Math.max(1,Math.floor(rd/5));
-  for(let i=0;i<nWin;i++){
-    const wz=z1+rd/(nWin+1)*(i+1);
-    makeWin(outerX+(leftWing?-.3:.3), wz, y+2, 2.2, 2, leftWing?Math.PI/2:-Math.PI/2);
-  }
-  // Side walls
-  addWall(x1,z1,x2,z1,y,y+FH);
-  addWall(x1,z2,x2,z2,y,y+FH);
-  // Corridor-side wall with door opening (centered)
-  const d1=cz-dw/2, d2=cz+dw/2;
-  addWall(corX,z1,corX,d1,y,y+FH);
-  addWall(corX,d2,corX,z2,y,y+FH);
-  addWall(corX,d1,corX,d2,y+dH,y+FH); // lintel
+      trees();
+      boundary();
+      mainBuilding();
+      prePrimary();
+      auditorium();
+      cafeteria();
+      sports();
+      parking();
+    }
 
-  // Door
-  box(dw,dH,.08,mat(0x5d4037),corX+(leftWing?.1:-.1),y+dH/2,cz);
-  label(name,corX+(leftWing?.4:-.4),y+dH+.4,cz,leftWing?Math.PI/2:-Math.PI/2,Math.min(rd-.5,3.5));
+    function trees(){
+      var ps=[[-28,55],[-15,62],[-42,38],[-65,8],[-78,32],[28,55],[40,62],[52,42],
+        [-60,-8],[-35,-12],[2,-85],[-48,-85],[48,-85],[-88,-48],[88,-48],
+        [-108,52],[108,52],[-95,-85],[95,-85],[-25,-32],[-68,-32],[68,-32],
+        [-8,-38],[-88,12],[-102,92],[102,92],[0,78],[-38,-58],[38,-58]];
+      for(var i=0;i<ps.length;i++){
+        var x=ps[i][0],zz=ps[i][1];
+        var h=2.5+Math.random()*2;
+        cyl(.2,.35,h,7,M(0x5d4037),x,h/2,zz);
+        var lc=[0x2e7d32,0x388e3c,0x1b5e20][Math.floor(Math.random()*3)];
+        sph(2+Math.random()*.4,M(lc),x,h+1,zz);
+      }
+    }
 
-  // Room zone
-  rooms.push({name,desc,x:cx,z:cz,w:rw,d:rd,floor});
+    function boundary(){
+      var h=2.5;
+      addWall(-115,-115,115,-115,0,h);
+      addWall(-115,-115,-115,115,0,h);
+      addWall(115,-115,115,115,0,h);
+      addWall(-115,115,-9,115,0,h);
+      addWall(9,115,115,115,0,h);
+      box(2,4.5,2,M(0x8d6e63),-7,2.25,115);
+      box(2,4.5,2,M(0x8d6e63),7,2.25,115);
+      walls.push({minX:-8,maxX:-6,minZ:114,maxZ:116,minY:0,maxY:4.5});
+      walls.push({minX:6,maxX:8,minZ:114,maxZ:116,minY:0,maxY:4.5});
+      box(6,3.5,.2,M(0x1b5e20,{metalness:.3}),-3.5,1.75,115);
+      box(6,3.5,.2,M(0x1b5e20,{metalness:.3}),3.5,1.75,115);
+      label('🏫 DPS FIROZABAD',0,5.2,113,Math.PI,20);
+      box(4,3,4,M(0xffffff),18,1.5,108);
+      walls.push({minX:16,maxX:20,minZ:106,maxZ:110,minY:0,maxY:3});
+    }
 
-  // Ceiling for upper rooms (plane facing down)
-  if(floor<2){
-    const ceil=plane(rw-.1,rd-.1,mat(0xffffff),cx,(f+1)*FH-.03,cz);
-    ceil.rotation.x=Math.PI/2;
-  }
-
-  if(furnish) furnish(x1,z1,x2,z2,y,FH,leftWing);
-}
-
-function roomFurnish(type){
-  return function(x1,z1,x2,z2,y,fh,lw){
-    const cx=(x1+x2)/2,cz=(z1+z2)/2,rw=x2-x1,rd=z2-z1;
-    const d=lw?1:-1; // direction toward outer wall (where blackboard goes)
-    const outerX = lw?x1:x2;
-    if(type==='class'){
-      for(let r=0;r<Math.min(4,Math.floor(rd/1.8));r++){
-        for(let c=0;c<2;c++){
-          const dx=cx-1.2+c*2.4,dz=cz-rd/2+2.5+r*1.7;
-          box(1.8,.7,.6,mat(0x8d6e63),dx,y+.35,dz);
-          box(.4,.8,.4,mat(0x555),dx,y+.4,dz-d*.5);
+    // ---- MAIN BUILDING ----
+    // Center at (0, BZ=8), facing +Z (south/gate). Front at z=24, back at z=-8
+    function mainBuilding(){
+      var BZ=8,hW=28,hD=16,frontZ=BZ+hD,backZ=BZ-hD;
+      for(var f=0;f<3;f++){
+        var y=f*FH;
+        if(f===0){
+          addWall(-hW,frontZ,-8,frontZ,y,y+FH);
+          addWall(8,frontZ,hW,frontZ,y,y+FH);
+          addWall(-hW,frontZ,hW,frontZ,y+3.5,y+FH);
+        } else {
+          addWall(-hW,frontZ,hW,frontZ,y,y+FH);
+          for(var i=0;i<7;i++) makeWin(-24+i*8,frontZ-.3,y+2,3,2);
+        }
+        addWall(-hW,backZ,hW,backZ,y,y+FH);
+        for(var i=0;i<6;i++) makeWin(-20+i*8,backZ+.3,y+2,3,2,Math.PI);
+        addWall(-hW,backZ,-hW,frontZ,y,y+FH);
+        addWall(hW,backZ,hW,frontZ,y,y+FH);
+        for(var i=0;i<4;i++){
+          makeWin(-hW-.3,backZ+5+i*7,y+2,3,2,Math.PI/2);
+          makeWin(hW+.3,backZ+5+i*7,y+2,3,2,-Math.PI/2);
         }
       }
-      box(Math.min(rw-1,5),1.4,.08,mat(0x2d5016),cx+d*(rw/2-.05),y+2.5,cz-1);
-      box(1.8,.8,.9,mat(0x8d6e63),cx+d*2,y+.4,cz-2);
-    }
-    else if(type==='lab'||type==='physics'||type==='chem'||type==='bio'){
-      const lc=type.includes('chem')?0x1565c0:type.includes('bio')?0x2e7d32:0x263238;
-      for(let i=0;i<3;i++){
-        box(rw-3,.8,1.2,mat(lc),cx,y+.4,cz-1.5+i*2);
-        for(let j=0;j<4;j++) cyl(.15,.15,.5,8,mat(0x424242),cx-2+j*1.2,y+.25,cz-1.5+i*2+d*.6);
+      label('DELHI PUBLIC SCHOOL',0,FH+2.6,frontZ+.6,0,22);
+      label('FIROZABAD',0,FH+0.6,frontZ+.6,0,12);
+      // Portico
+      box(16,.4,7,M(0x8b0000),0,FH-.2,frontZ+3.5);
+      for(var i=0;i<5;i++){
+        var px=-7+i*3.5;
+        box(.7,FH,.7,M(0xffffff),px,FH/2,frontZ+3.5);
+        walls.push({minX:px-.4,maxX:px+.4,minZ:frontZ+3,maxZ:frontZ+4,minY:0,maxY:FH});
       }
-      box(Math.min(rw-1,5),1.3,.08,mat(0x1a237e),cx+d*(rw/2-.05),y+2.5,cz-1);
-    }
-    else if(type==='computer'){
-      for(let r=0;r<3;r++)for(let c=0;c<3;c++){
-        const dx=cx-1.5+c*1.5,dz=cz-1.5+r*2;
-        box(1,.7,.5,mat(0x37474f),dx,y+.35,dz);
-        box(.55,.4,.04,mat(0x111),dx,y+.9,dz-d*.25);
-      }
-    }
-    else if(type==='vr'){
-      for(let i=0;i<4;i++){cyl(.4,.4,1,8,mat(0x1a237e,{metalness:.4}),cx-2+i*1.3,y+.5,cz);box(.3,.25,.3,mat(0x212121,{metalness:.3}),cx-2+i*1.3,y+1.4,cz);}
-    }
-    else if(type==='math'){
-      const cols=[0xff5722,0x4caf50,0x2196f3,0xffeb3b,0x9c27b0];
-      for(let i=0;i<5;i++) sph(.3,mat(cols[i]),cx-2+i,y+3,z1+.5);
-      for(let i=0;i<4;i++) box(1.3,.6,1.3,mat(0x8d6e63),cx-1+(i%2)*2.5,y+.3,cz-1+Math.floor(i/2)*2.5);
-    }
-    else if(type==='robotics'){
-      for(let i=0;i<4;i++){box(2,.7,1.2,mat(0x37474f),cx-1.5+(i%2)*3,y+.35,cz-1+Math.floor(i/2)*2.5);box(.3,.3,.3,mat(0xff5722),cx-1.5+(i%2)*3,y+.9,cz-1+Math.floor(i/2)*2.5);}
-    }
-    else if(type==='dance'){
-      plane(rw-2,fh-1.5,mat(0xc0c0c0,{metalness:.9,roughness:.05}),cx+d*(rw/2-1.5),y+fh/2,cz);
-      for(let s=-1;s<=1;s+=2){
-        const rail=cyl(.03,.03,rd-3,8,mat(0x8d6e63),cx+s*(rw/2-2),y+1,cz);
-        rail.rotation.x=Math.PI/2;
-      }
-      box(.4,.6,.3,mat(0x212121),cx+d*(rw/2-1),y+fh-.8,z1+1);
-    }
-    else if(type==='music'){
-      box(3,.3,2,mat(0x5d4037),cx,y+.15,z1+2);
-      box(1,.5,.5,mat(0x8d6e63),cx-1,y+.5,z1+2);
-      for(let i=0;i<2;i++)cyl(.15,.12,.25,12,mat(0x5d4037),cx+.8+i*.4,y+.3,z1+2);
-      box(1.2,.08,.4,mat(0x212121),cx,y+.8,z1+4);
-      for(let r=0;r<2;r++)for(let c=0;c<4;c++)box(.7,.07,.7,mat(0xd32f2f),cx-1.5+c,y+.04,cz+r*2);
-    }
-    else if(type==='library'){
-      const bc=[0xc62828,0x1565c0,0x2e7d32,0xf9a825,0x6a1b9a];
-      for(let si=0;si<2;si++)for(let i=0;i<4;i++){
-        const sx=si===0?x1+.5:x2-.5;
-        box(.4,2.5,1.2,mat(0x5d4037),sx,y+1.25,z1+2+i*2);
-        for(let j=0;j<6;j++)box(.05,.3,.2,mat(bc[(i+j)%5]),sx+(si===0?.25:-.25),y+.5+j*.35,z1+2+i*2);
-      }
-      for(let i=0;i<2;i++)box(2,.7,1,mat(0x8d6e63),cx-1+i*2,y+.35,cz);
-    }
-    else if(type==='art'){
-      for(let i=0;i<5;i++){
-        box(.04,1.2,.04,mat(0x5d4037),x1+2+i*1.5,y+.6,cz);
-        plane(.6,.8,mat(0xffffff),x1+2+i*1.5,y+.9,cz-d*.1);
-      }
-    }
-    else if(type==='staff'){
-      box(4,.1,2,mat(0x8d6e63),cx,y+.75,cz);
-      for(let i=0;i<8;i++){const a=i/8*Math.PI*2;box(.4,.8,.4,mat(0x546e7a),cx+Math.cos(a)*2,y+.4,cz+Math.sin(a)*1.5);}
-    }
-    else if(type==='medical'){
-      for(let i=0;i<2;i++){box(1.8,.6,.8,mat(0xffffff),cx-1.5+i*3,y+.3,z1+2);box(1.7,.12,.7,mat(0xe3f2fd),cx-1.5+i*3,y+.66,z1+2);}
-      box(1.8,.8,.8,mat(0x8d6e63),cx,y+.4,z2-1);
-      box(.15,.8,.05,mat(0xf44336),cx,y+fh-.6,z1+.2);box(.5,.15,.05,mat(0xf44336),cx,y+fh-.6,z1+.2);
-    }
-    else if(type==='office'){
-      box(4,1.2,.8,mat(0x78909c),cx,y+.6,z2-1.5);box(.5,.4,.04,mat(0x111),cx,y+1.4,z2-2);
-      for(let i=0;i<3;i++)box(.5,.8,.5,mat(0x37474f),cx-1.2+i*1.2,y+.4,z2-3);
-    }
-    else if(type==='server'){
-      for(let i=0;i<5;i++)box(.7,2.2,.8,mat(0x212121,{metalness:.5}),x1+1+i*1.2,y+1.1,cz);
-    }
-    else if(type==='storage'){
-      for(let i=0;i<5;i++)box(.5,2.5,2.5,mat(0x5d4037),x1+2+i*2,y+1.25,cz);
-    }
-    else if(type==='hall'){
-      box(12,1,5,mat(0x8b4513),cx,y+.5,z1+3);
-      for(let r=0;r<6;r++)for(let c=0;c<10;c++)box(.5,.8,.5,mat(0x333),x1+2+c,x+.4,z1+7+r*1.4);
-    }
-    else if(type==='av'){
-      plane(4,2.5,mat(0xffffff),cx+d*(rw/2-1),y+2.5,cz);
-      for(let r=0;r<3;r++)for(let c=0;c<5;c++)box(.6,.8,.5,mat(0x37474f),cx-2+c,y+.4,cz-2+r*1.5);
-    }
-  };
-}
-
-function buildRooms(BZ,hW,frontZ,backZ){
-  // Rooms are in left wing (x:-28 to -8) and right wing (x:8 to 28)
-  // Divide z into rooms. From z=backZ+2 to z=frontZ-2
-  const zStart=backZ+2, zEnd=frontZ-2;
-  const zLen=zEnd-zStart;
-
-  // Layout per floor - number of rooms and names/types
-  const fl=[
-    {L:6,namesL:['Class Nursery-A','Class Nursery-B','Class Prep','Class KG-A','Class KG-B','Class I-A'],typesL:['class','class','class','class','class','class'],
-     R:6,namesR:['Physics Lab','Chemistry Lab','Biology Lab','Wellness Clinic','Admin Office','Principal Office'],typesR:['lab','chem','bio','medical','office','office']},
-    {L:6,namesL:['Class II-A','Class III-A','Class IV-A','Class V-A','Class VI-A','Class VII-A'],typesL:['class','class','class','class','class','class'],
-     R:6,namesR:['Computer Lab','Mathematics Lab','AR/VR Lab','Robotics Lab','Staff Room','Conference Room'],typesR:['computer','math','vr','robotics','staff','staff']},
-    {L:6,namesL:['Class VIII-A','Class IX-A','Class X-A','Class XI-Sci','Class XII-Sci','Class XII-Com'],typesL:['class','class','class','class','class','class'],
-     R:6,namesR:['Library','Dance Room','Music Room','Art Room','Senior Staff','AV Room'],typesR:['library','dance','music','art','staff','av']}
-  ];
-
-  const descs={
-    'class':'Classroom with desks, blackboard and teacher station.',
-    'lab':'Subject lab with workstations, equipment and teaching aids.',
-    'chem':'Chemistry lab with fume hoods, reagents and apparatus.',
-    'bio':'Biology lab with microscopes, specimens and models.',
-    'computer':'Computer lab with PCs, internet and educational software.',
-    'math':'Mathematics lab with geometric models and learning kits.',
-    'vr':'AR/VR lab with virtual reality headsets for immersive learning.',
-    'robotics':'Robotics lab with Arduino, Raspberry Pi and STEM kits.',
-    'dance':'Dance room with wall mirrors, ballet barres and sound system.',
-    'music':'Music room with harmonium, tabla, keyboard and instruments.',
-    'library':'School library with books, reference materials and reading area.',
-    'art':'Art & craft room with easels, paints and creative materials.',
-    'staff':'Staff room for teachers with seating and work area.',
-    'medical':'Medical room with first aid, beds and nursing station.',
-    'office':'Administrative office for inquiries and admissions.',
-    'av':'Audio-visual room with projector for presentations.',
-    'physics':'Physics lab with optics, circuits and measurement tools.'
-  };
-
-  for(let f=0;f<3;f++){
-    const layout=fl[f];
-    // Left wing
-    const lSeg=zLen/layout.L;
-    for(let i=0;i<layout.L;i++){
-      const z1=zStart+i*lSeg+.2,z2=zStart+(i+1)*lSeg-.2;
-      const t=layout.typesL[i];
-      addRoom(layout.namesL[i],descs[t]||'Classroom',f,-28,z1,-8,z2,roomFurnish(t));
-    }
-    // Right wing
-    const rSeg=zLen/layout.R;
-    for(let i=0;i<layout.R;i++){
-      const z1=zStart+i*rSeg+.2,z2=zStart+(i+1)*rSeg-.2;
-      const t=layout.typesR[i];
-      addRoom(layout.namesR[i],descs[t]||'Room',f,8,z1,28,z2,roomFurnish(t));
-    }
-  }
-}
-
-// ---- PRE-PRIMARY ----
-function prePrimary(){
-  const X=-55,Z=28,W=28,D=20;
-  for(let f=0;f<2;f++){
-    const y=f*FH;
-    addWall(X-W/2,Z-D/2,X+W/2,Z-D/2,y,y+FH,0xfff8e1);
-    // South side with door on GF
-    if(f===0){
-      addWall(X-W/2,Z+D/2,X-2,Z+D/2,y,y+FH,0xfff8e1);
-      addWall(X+2,Z+D/2,X+W/2,Z+D/2,y,y+FH,0xfff8e1);
-      addWall(X-W/2,Z+D/2,X+W/2,Z+D/2,y+3,y+FH,0xfff8e1);
-    } else addWall(X-W/2,Z+D/2,X+W/2,Z+D/2,y,y+FH,0xfff8e1);
-    addWall(X-W/2,Z-D/2,X-W/2,Z+D/2,y,y+FH,0xfff8e1);
-    addWall(X+W/2,Z-D/2,X+W/2,Z+D/2,y,y+FH,0xfff8e1);
-    addFloor(y,X-W/2+1,Z-D/2+1,X+W/2-1,Z+D/2-1,0xffecb3);
-    const cl=plane(W-2,D-2,mat(0xffffff),X,(f+1)*FH-.02,Z);cl.rotation.x=Math.PI/2;
-    const cols=[0xff7043,0xffca28,0x66bb6a,0x42a5f5,0xab47bc];
-    for(let i=0;i<5;i++){makeWin(X-W/2+4+i*5,Z-D/2-.2,y+2,2.5,2);box(3,.7,.08,mat(cols[i]),X-W/2+4+i*5,y+.4,Z-D/2-.25);}
-  }
-  box(W+2,.5,D+2,mat(0xef5350),X,2*FH+.25,Z);
-  box(2,2.5,.1,mat(0x5d4037),X,1.25,Z+D/2);
-  for(let i=0;i<3;i++){box(4,.15,.8,mat(0xbcaaa4),X,i*.15,Z+D/2+.5+i*.8);floors.push({y:i*.15,minX:X-2,maxX:X+2,minZ:Z+D/2+i*.8,maxZ:Z+D/2+i*.8+.8});}
-  // Play area
-  plane(W-5,12,mat(0xa5d6a7),X,.02,Z+18);
-  const sl=box(1,.1,4,mat(0xe53935),X-8,1,Z+22);sl.rotation.x=-0.3;
-  for(let i=0;i<3;i++){box(2.5,2.5,.1,mat(0x1976d2,{metalness:.3}),X-5+i*4,1.25,Z+28);box(.7,.1,.4,mat(0x424242),X-5+i*4,.5,Z+28);}
-  // Simple PP rooms (ground floor)
-  addRoom('PP Activity Room','Colorful activity room with toys & games.',0,X-W/2+1,Z-D/2+1,X-1,Z-2,roomFurnish('art'));
-  addRoom('PP Classroom','Bright kindergarten classroom.',0,X+1,Z-D/2+1,X+W/2-1,Z-2,roomFurnish('class'));
-}
-
-// ---- AUDITORIUM ----
-function auditorium(){
-  const X=58,Z=25,W=28,D=35,H=10;
-  // Walls with entrance gap on south
-  addWall(X-W/2,Z+D/2,X-5,Z+D/2,0,H,0xeceff1);
-  addWall(X+5,Z+D/2,X+W/2,Z+D/2,0,H,0xeceff1);
-  addWall(X-W/2,Z+D/2,X+W/2,Z+D/2,H-1,H,0xeceff1);
-  addWall(X-W/2,Z-D/2,X+W/2,Z-D/2,0,H,0xeceff1);
-  addWall(X-W/2,Z-D/2,X-W/2,Z+D/2,0,H,0xeceff1);
-  addWall(X+W/2,Z-D/2,X+W/2,Z+D/2,0,H,0xeceff1);
-  addFloor(0,X-W/2+1,Z-D/2+1,X+W/2-1,Z+D/2-1,0xd7ccc8);
-  plane(W-2,D-2,mat(0xffffff),X,H-.02,Z); // ceiling
-  box(W-4,3,10,mat(0x78909c),X,H+1.5,Z-10);
-  box(12,.4,6,mat(0x8b0000),X,4,Z+D/2+3);
-  for(let i=0;i<4;i++){const px=X-5+i*3.5;box(.7,4,.7,mat(0xffffff),px,2,Z+D/2+3);walls.push({minX:px-.4,maxX:px+.4,minZ:Z+D/2+2.5,maxZ:Z+D/2+3.5,minY:0,maxY:4});}
-  for(let i=0;i<3;i++)box(2,3,.15,mat(0x4a1c1c),X-2.5+i*2.5,1.5,Z+D/2-.1);
-  box(16,1.2,8,mat(0x5d4037),X,.6,Z-12);
-  plane(18,8,mat(0x6a1b1a,{side:THREE.DoubleSide}),X,5,Z-8);
-  for(let r=0;r<7;r++)for(let c=0;c<9;c++){const sh=.8+r*.15;box(.7,sh,.6,mat(0xb71c1c),X-4+c*1,sh/2,Z-2+r*1.5);}
-  label('Auditorium',X,H+.5,Z-D/2-.5,Math.PI,12);
-}
-
-// ---- CAFETERIA ----
-function cafeteria(){
-  const X=-50,Z=-18,W=14,D=12,H=4;
-  addWall(X-W/2,Z+D/2,X-2,Z+D/2,0,H,0xfff3e0);
-  addWall(X+2,Z+D/2,X+W/2,Z+D/2,0,H,0xfff3e0);
-  addWall(X-W/2,Z+D/2,X+W/2,Z+D/2,H-1,H,0xfff3e0);
-  addWall(X-W/2,Z-D/2,X+W/2,Z-D/2,0,H,0xfff3e0);
-  addWall(X-W/2,Z-D/2,X-W/2,Z+D/2,0,H,0xfff3e0);
-  addWall(X+W/2,Z-D/2,X+W/2,Z+D/2,0,H,0xfff3e0);
-  addFloor(0,X-W/2+1,Z-D/2+1,X+W/2-1,Z+D/2-1,0xffe0b2);
-  plane(W-2,D-2,mat(0xffffff),X,H-.02,Z);
-  const rf=new THREE.Mesh(new THREE.ConeGeometry(9,3,4),mat(0xff7043));rf.position.set(X,H+1.5,Z);rf.rotation.y=Math.PI/4;rf.castShadow=true;scene.add(rf);
-  box(2,2.5,.1,mat(0x5d4037),X,1.25,Z+D/2);
-  for(let r=0;r<2;r++)for(let c=0;c<3;c++){const tx=X-2+c*2,tz=Z-1+r*3;box(1.8,.7,.8,mat(0x8d6e63),tx,.35,tz);box(1.8,.4,.3,mat(0x5d4037),tx,.2,tz+.6);box(1.8,.4,.3,mat(0x5d4037),tx,.2,tz-.6);}
-  box(5,1.2,1,mat(0x90a4ae),X,.6,Z-D/2+2);
-  label('Cafeteria',X,H+.5,Z-D/2-.5,Math.PI,9);
-}
-
-// ---- SPORTS ----
-function sports(){
-  plane(70,90,mat(0x4caf50),60,.01,-60);
-  plane(.2,70,mat(0xffffff),60,.02,-60);
-  for(let s=-1;s<=1;s+=2){
-    for(let p=-1;p<=1;p+=2)cyl(.08,.08,2.5,8,mat(0xffffff,{metalness:.3}),60+p*8,1.25,-60+s*45);
-    box(16,.08,.08,mat(0xffffff,{metalness:.3}),60,2.5,-60+s*45);
-  }
-  plane(18,22,mat(0xff9800),-70,.01,-30);
-  for(let s=-1;s<=1;s+=2){
-    cyl(.12,.15,5,8,mat(0xffffff,{metalness:.3}),-70,2.5,-30+s*8);
-    box(1.8,1.1,.1,mat(0xffffff),-70,3.5,-30+s*7);
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(.25,.03,8,16),mat(0xff6f00,{metalness:.6}));
-    rim.position.set(-70,3,-30+s*6.5);rim.rotation.x=Math.PI/2;scene.add(rim);
-  }
-  plane(12,20,mat(0x795548),-70,.01,-60);
-  box(.1,2.4,12.2,mat(0xffffff),-70,1.2,-60);
-  plane(25,30,mat(0x8bc34a),70,.01,-95);
-}
-
-function parking(){
-  plane(26,28,mat(0x616161),40,.01,78);
-  for(let i=0;i<7;i++)plane(.15,4,mat(0xffffff),31+i*3,.02,82);
-  const cc=[0x1565c0,0xc62828,0x2e7d32];
-  for(let i=0;i<3;i++){box(2,.9,4,mat(cc[i]),32+i*3.5,.55,82);box(1.8,.6,2.5,mat(cc[i]),32+i*3.5,1.2,82);}
-}
-
-// ---- CONTROLS & PHYSICS ----
-function setup(){
-  renderer.domElement.addEventListener('click',()=>{if(started)renderer.domElement.requestPointerLock();});
-  addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape'&&document.pointerLockElement)document.exitPointerLock();});
-  addEventListener('keyup',e=>keys[e.code]=false);
-  addEventListener('mousemove',e=>{
-    if(document.pointerLockElement!==renderer.domElement)return;
-    yaw-=e.movementX*.002;pitch-=e.movementY*.002;
-    pitch=Math.max(-Math.PI/2+.05,Math.min(Math.PI/2-.05,pitch));
-  });
-  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-  document.querySelectorAll('.fb').forEach(b=>b.addEventListener('click',()=>{
-    const f=+b.dataset.f;
-    pos.set(0,f*FH+PH,15);vel.set(0,0,0);curFloor=f;
-    document.querySelectorAll('.fb').forEach(x=>x.classList.toggle('on',+x.dataset.f===f));
-  }));
-}
-
-function collides(x,z,yB,yT){
-  for(const w of walls)if(x>w.minX-PR&&x<w.maxX+PR&&z>w.minZ-PR&&z<w.maxZ+PR&&yT>w.minY&&yB<w.maxY)return true;
-  return false;
-}
-function floorAt(x,z){
-  let best=-999;
-  for(const f of floors){
-    if(x>=f.minX&&x<=f.maxX&&z>=f.minZ&&z<=f.maxZ&&f.y>best-.1){
-      let onS=false;
-      for(const st of stairs){
-        if(x>=st.minX&&x<=st.maxX&&z>=st.minZ&&z<=st.maxZ){
-          const p=Math.max(0,Math.min(1,(st.z+st.td/2-z)/st.td));
-          const sy=st.by+p*(st.ty-st.by);
-          if(sy>best){best=sy;onS=true;}
+      // Portico floor
+      addFloor(0,-8,frontZ,8,frontZ+7,0xbcaaa4);
+      // Entrance doors
+      box(2.5,3.5,.15,M(0x4a1c1c),-1.5,1.75,frontZ-.1);
+      box(2.5,3.5,.15,M(0x4a1c1c),1.5,1.75,frontZ-.1);
+      // Roofs
+      box(hW*2+2,.5,8,M(0x8b0000),0,3*FH+.25,frontZ-1);
+      box(12,.5,hD*2-12,M(0x8b0000),-hW+6,3*FH+.25,BZ);
+      box(12,.5,hD*2-12,M(0x8b0000),hW-6,3*FH+.25,BZ);
+      box(hW*2-24,.5,8,M(0x8b0000),0,3*FH+.25,backZ+10);
+      // Water tank
+      box(3,18,3,M(0xf5f5dc),hW-5,9,frontZ-5);
+      walls.push({minX:hW-7,maxX:hW-3,minZ:frontZ-7,maxZ:frontZ-3,minY:0,maxY:18});
+      cyl(2.5,2.5,4,8,M(0x455a64,{metalness:.3}),hW-5,20,frontZ-5);
+      // Corridors
+      for(var f=0;f<3;f++){
+        addFloor(f*FH,-hW+3,2,hW-3,frontZ,0xe8dcc8);
+        var cl=pln(hW*2-6,frontZ-2,M(0xffffff),0,(f+1)*FH-.02,2+(frontZ-2)/2);
+        cl.rotation.x=Math.PI/2;
+        if(f>0){
+          box(hW*2-6,1,.1,M(0xb0bec5,{metalness:.3}),0,f*FH+.5,2);
+          box(hW*2-6,1,.1,M(0xb0bec5,{metalness:.3}),0,f*FH+.5,frontZ);
         }
       }
-      if(!onS&&f.y>best)best=f.y;
+      addStair(6,BZ+3,2.5,3);
+      for(var f=0;f<3;f++) addWall(7.5,2,7.5,frontZ,f*FH,(f+1)*FH);
+      buildBasement(BZ,hW,frontZ,backZ);
+      buildRooms(BZ,hW,frontZ,backZ);
     }
+
+    function buildBasement(BZ,hW,frontZ,backZ){
+      var by=-FH;
+      addFloor(by,-hW+3,backZ+2,hW-3,frontZ,0x555555);
+      var cl=pln(hW*2-6,frontZ-backZ-2,M(0x424242),0,-.02,BZ);cl.rotation.x=Math.PI/2;
+      var steps=16,sd=.28,sh=FH/steps,td=steps*sd;
+      for(var i=0;i<steps;i++) box(2.5,sh,sd,M(0x616161),6,by+FH-sh*(i+.5),BZ+5+i*sd);
+      stairs.push({minX:4.5,maxX:7.5,minZ:BZ+2,maxZ:BZ+10,by:by,ty:0,z:BZ+5,td:td});
+      addRoom('Storage','Underground storage for supplies & equipment.',-1,-28,backZ+2,-10,4,'storage');
+      addRoom('Multipurpose Hall','Large hall for exams and events.',-1,-8,backZ+2,22,frontZ-2,'hall');
+      addRoom('Server Room','IT server room.',-1,-28,4,-10,frontZ-2,'server');
+    }
+
+    function addRoom(name,desc,floor,x1,z1,x2,z2,type){
+      var y=floor*FH,cx=(x1+x2)/2,cz=(z1+z2)/2,rw=x2-x1,rd=z2-z1;
+      var lw=cx<-5,rw_=cx>5;
+      var corX=lw?x2:x1,outerX=lw?x1:x2;
+      var dw=1.3,dH=2.5,d1=cz-dw/2,d2=cz+dw/2;
+      var fc= floor===-1?0x555555 :
+               name.indexOf('Dance')>=0?0xdeb887 :
+               name.indexOf('Library')>=0?0xc8b898 : 0xd2b48c;
+      addFloor(y,x1,z1,x2,z2,fc);
+      addWall(outerX,z1,outerX,z2,y,y+FH);
+      var nW=Math.max(1,Math.floor(rd/5));
+      for(var i=0;i<nW;i++){
+        var wz=z1+rd/(nW+1)*(i+1);
+        makeWin(outerX+(lw?-.3:.3),wz,y+2,2.2,2,lw?Math.PI/2:-Math.PI/2);
+      }
+      addWall(x1,z1,x2,z1,y,y+FH);
+      addWall(x1,z2,x2,z2,y,y+FH);
+      addWall(corX,z1,corX,d1,y,y+FH);
+      addWall(corX,d2,corX,z2,y,y+FH);
+      addWall(corX,d1,corX,d2,y+dH,y+FH);
+      box(dw,dH,.08,M(0x5d4037),corX+(lw?.1:-.1),y+dH/2,cz);
+      label(name,corX+(lw?.4:-.4),y+dH+.4,cz,lw?Math.PI/2:-Math.PI/2,Math.min(rd-.5,3.5));
+      rooms.push({name:name,desc:desc,x:cx,z:cz,w:rw,d:rd,floor:floor});
+      if(floor<2){var cl2=pln(rw-.1,rd-.1,M(0xffffff),cx,(f+1)*FH-.03,cz);cl2.rotation.x=Math.PI/2;}
+      furnish(type,x1,z1,x2,z2,y,FH,lw,outerX,cx,cz,rw,rd);
+    }
+
+    function furnish(type,x1,z1,x2,z2,y,fh,lw,outerX,cx,cz,rw,rd){
+      var d=lw?1:-1;
+      if(type==='class'){
+        for(var r=0;r<Math.min(4,Math.floor(rd/1.8));r++)for(var c=0;c<2;c++){
+          var dx=cx-1.2+c*2.4,dz=cz-rd/2+2.5+r*1.7;
+          box(1.8,.7,.6,M(0x8d6e63),dx,y+.35,dz);box(.4,.8,.4,M(0x555),dx,y+.4,dz-d*.5);
+        }
+        box(Math.min(rw-1,5),1.4,.08,M(0x2d5016),cx+d*(rw/2-.05),y+2.5,cz-1);
+        box(1.8,.8,.9,M(0x8d6e63),cx+d*2,y+.4,cz-2);
+      } else if(type==='lab'||type==='chem'||type==='bio'||type==='physics'){
+        var lc=type==='chem'?0x1565c0:type==='bio'?0x2e7d32:0x263238;
+        for(var i=0;i<3;i++){
+          box(rw-3,.8,1.2,M(lc),cx,y+.4,cz-1.5+i*2);
+          for(var j=0;j<4;j++) cyl(.15,.15,.5,8,M(0x424242),cx-2+j*1.2,y+.25,cz-1.5+i*2+d*.6);
+        }
+      } else if(type==='computer'){
+        for(var r=0;r<3;r++)for(var c=0;c<3;c++){
+          var dx=cx-1.5+c*1.5,dz=cz-1.5+r*2;
+          box(1,.7,.5,M(0x37474f),dx,y+.35,dz);box(.55,.4,.04,M(0x111),dx,y+.9,dz-d*.25);
+        }
+      } else if(type==='vr'){
+        for(var i=0;i<4;i++){cyl(.4,.4,1,8,M(0x1a237e,{metalness:.4}),cx-2+i*1.3,y+.5,cz);box(.3,.25,.3,M(0x212121,{metalness:.3}),cx-2+i*1.3,y+1.4,cz);}
+      } else if(type==='math'){
+        var cols=[0xff5722,0x4caf50,0x2196f3,0xffeb3b,0x9c27b0];
+        for(var i=0;i<5;i++) sph(.3,M(cols[i]),cx-2+i,y+3,z1+.5);
+      } else if(type==='dance'){
+        pln(rw-2,fh-1.5,M(0xc0c0c0,{metalness:.9,roughness:.05}),cx+d*(rw/2-1.5),y+fh/2,cz);
+        for(var s=-1;s<=1;s+=2){var r_=cyl(.03,.03,rd-3,8,M(0x8d6e63),cx+s*(rw/2-2),y+1,cz);r_.rotation.x=Math.PI/2;}
+      } else if(type==='music'){
+        box(3,.3,2,M(0x5d4037),cx,y+.15,z1+2);
+        for(var r=0;r<2;r++)for(var c=0;c<4;c++)box(.7,.07,.7,M(0xd32f2f),cx-1.5+c,y+.04,cz+r*2);
+      } else if(type==='library'){
+        var bc=[0xc62828,0x1565c0,0x2e7d32,0xf9a825,0x6a1b9a];
+        for(var si=0;si<2;si++)for(var i=0;i<4;i++){
+          var sx=si===0?x1+.5:x2-.5;box(.4,2.5,1.2,M(0x5d4037),sx,y+1.25,z1+2+i*2);
+        }
+        for(var i=0;i<2;i++)box(2,.7,1,M(0x8d6e63),cx-1+i*2,y+.35,cz);
+      } else if(type==='art'){
+        for(var i=0;i<5;i++){box(.04,1.2,.04,M(0x5d4037),x1+2+i*1.5,y+.6,cz);pln(.6,.8,M(0xffffff),x1+2+i*1.5,y+.9,cz-d*.1);}
+      } else if(type==='staff'){
+        box(4,.1,2,M(0x8d6e63),cx,y+.75,cz);
+      } else if(type==='medical'){
+        box(.15,.8,.05,M(0xf44336),cx,y+fh-.6,z1+.2);box(.5,.15,.05,M(0xf44336),cx,y+fh-.6,z1+.2);
+      } else if(type==='storage'){
+        for(var i=0;i<5;i++)box(.5,2.5,2.5,M(0x5d4037),x1+2+i*2,y+1.25,cz);
+      } else if(type==='hall'){
+        box(12,1,5,M(0x8b4513),cx,y+.5,z1+3);
+      } else if(type==='server'){
+        for(var i=0;i<5;i++)box(.7,2.2,.8,M(0x212121,{metalness:.5}),x1+1+i*1.2,y+1.1,cz);
+      }
+    }
+
+    function buildRooms(BZ,hW,frontZ,backZ){
+      var zStart=backZ+2,zEnd=frontZ,zLen=zEnd-zStart;
+      var fl=[
+        {L:6,nL:['Nursery-A','Nursery-B','Prep','KG-A','KG-B','Class I-A'],tL:['class','class','class','class','class','class'],
+         R:6,nR:['Physics Lab','Chemistry Lab','Biology Lab','Wellness Clinic','Admin Office','Principal'],tR:['physics','chem','bio','medical','staff','staff']},
+        {L:6,nL:['Class II-A','Class III-A','Class IV-A','Class V-A','Class VI-A','Class VII-A'],tL:['class','class','class','class','class','class'],
+         R:6,nR:['Computer Lab','Maths Lab','AR/VR Lab','Robotics Lab','Staff Room','Conference'],tR:['computer','math','vr','vr','staff','hall']},
+        {L:6,nL:['Class VIII-A','Class IX-A','Class X-A','Class XI-Sci','Class XII-Sci','Class XII-Com'],tL:['class','class','class','class','class','class'],
+         R:6,nR:['Library','Dance Room','Music Room','Art Room','Sr Staff Room','AV Room'],tR:['library','dance','music','art','staff','class']}
+      ];
+      var descs={class:'Classroom with desks, blackboard and teacher station.',lab:'Laboratory with workstations.',physics:'Physics lab with equipment.',chem:'Chemistry lab with reagents.',bio:'Biology lab with specimens.',computer:'Computer lab with PCs.',math:'Maths lab with models.',vr:'AR/VR lab with headsets.',dance:'Dance room with mirrors and barres.',music:'Music room with instruments.',library:'Library with books and reading area.',art:'Art room with easels and supplies.',staff:'Staff room for teachers.',medical:'Medical room with first aid.',hall:'Multipurpose hall.',storage:'Storage room.',server:'Server room.'};
+      for(var f=0;f<3;f++){
+        var l=fl[f],ls=zLen/l.L;
+        for(var i=0;i<l.L;i++) addRoom(l.nL[i],descs[l.tL[i]]||'Room',f,-28,zStart+i*ls+.2,-10,zStart+(i+1)*ls-.2,l.tL[i]);
+        var rs=zLen/l.R;
+        for(var i=0;i<l.R;i++) addRoom(l.nR[i],descs[l.tR[i]]||'Room',f,8,zStart+i*rs+.2,28,zStart+(i+1)*rs-.2,l.tR[i]);
+      }
+    }
+
+    function prePrimary(){
+      var X=-55,Z=28,W=28,D=20;
+      for(var f=0;f<2;f++){
+        var y=f*FH;
+        addWall(X-W/2,Z-D/2,X+W/2,Z-D/2,y,y+FH,0xfff8e1);
+        if(f===0){addWall(X-W/2,Z+D/2,X-2,Z+D/2,y,y+FH,0xfff8e1);addWall(X+2,Z+D/2,X+W/2,Z+D/2,y,y+FH,0xfff8e1);addWall(X-W/2,Z+D/2,X+W/2,Z+D/2,y+3,y+FH,0xfff8e1);}
+        else addWall(X-W/2,Z+D/2,X+W/2,Z+D/2,y,y+FH,0xfff8e1);
+        addWall(X-W/2,Z-D/2,X-W/2,Z+D/2,y,y+FH,0xfff8e1);
+        addWall(X+W/2,Z-D/2,X+W/2,Z+D/2,y,y+FH,0xfff8e1);
+        addFloor(y,X-W/2+1,Z-D/2+1,X+W/2-1,Z+D/2-1,0xffecb3);
+        var cl3=pln(W-2,D-2,M(0xffffff),X,(f+1)*FH-.02,Z);cl3.rotation.x=Math.PI/2;
+      }
+      box(W+2,.5,D+2,M(0xef5350),X,2*FH+.25,Z);
+      box(2,2.5,.1,M(0x5d4037),X,1.25,Z+D/2);
+      pln(W-5,12,M(0xa5d6a7),X,.02,Z+18);
+      addRoom('PP Activity Room','Activity room with toys.',0,X-W/2+1,Z-D/2+1,X-1,Z-2,'art');
+      addRoom('PP Classroom','Kindergarten classroom.',0,X+1,Z-D/2+1,X+W/2-1,Z-2,'class');
+    }
+
+    function auditorium(){
+      var X=58,Z=25,W=28,D=35,H=10;
+      addWall(X-W/2,Z+D/2,X-5,Z+D/2,0,H,0xeceff1);
+      addWall(X+5,Z+D/2,X+W/2,Z+D/2,0,H,0xeceff1);
+      addWall(X-W/2,Z+D/2,X+W/2,Z+D/2,H-1,H,0xeceff1);
+      addWall(X-W/2,Z-D/2,X+W/2,Z-D/2,0,H,0xeceff1);
+      addWall(X-W/2,Z-D/2,X-W/2,Z+D/2,0,H,0xeceff1);
+      addWall(X+W/2,Z-D/2,X+W/2,Z+D/2,0,H,0xeceff1);
+      addFloor(0,X-W/2+1,Z-D/2+1,X+W/2-1,Z+D/2-1,0xd7ccc8);
+      var cl4=pln(W-2,D-2,M(0xffffff),X,H-.02,Z);cl4.rotation.x=Math.PI/2;
+      box(W-4,3,10,M(0x78909c),X,H+1.5,Z-10);
+      box(12,.4,6,M(0x8b0000),X,4,Z+D/2+3);
+      for(var i=0;i<4;i++){var px=X-5+i*3.5;box(.7,4,.7,M(0xffffff),px,2,Z+D/2+3);walls.push({minX:px-.4,maxX:px+.4,minZ:Z+D/2+2.5,maxZ:Z+D/2+3.5,minY:0,maxY:4});}
+      for(var i=0;i<3;i++)box(2,3,.15,M(0x4a1c1c),X-2.5+i*2.5,1.5,Z+D/2-.1);
+      box(16,1.2,8,M(0x5d4037),X,.6,Z-12);
+      pln(18,8,M(0x6a1b1a,{side:THREE.DoubleSide}),X,5,Z-8);
+      label('Auditorium',X,H+.5,Z-D/2-.5,Math.PI,12);
+    }
+
+    function cafeteria(){
+      var X=-50,Z=-18,W=14,D=12,H=4;
+      addWall(X-W/2,Z+D/2,X-2,Z+D/2,0,H,0xfff3e0);
+      addWall(X+2,Z+D/2,X+W/2,Z+D/2,0,H,0xfff3e0);
+      addWall(X-W/2,Z+D/2,X+W/2,Z+D/2,H-1,H,0xfff3e0);
+      addWall(X-W/2,Z-D/2,X+W/2,Z-D/2,0,H,0xfff3e0);
+      addWall(X-W/2,Z-D/2,X-W/2,Z+D/2,0,H,0xfff3e0);
+      addWall(X+W/2,Z-D/2,X+W/2,Z+D/2,0,H,0xfff3e0);
+      addFloor(0,X-W/2+1,Z-D/2+1,X+W/2-1,Z+D/2-1,0xffe0b2);
+      var cl5=pln(W-2,D-2,M(0xffffff),X,H-.02,Z);cl5.rotation.x=Math.PI/2;
+      cone(9,3,4,M(0xff7043),X,H+1.5,Z);scene.children[scene.children.length-1].rotation.y=Math.PI/4;
+      label('Cafeteria',X,H+.5,Z-D/2-.5,Math.PI,9);
+    }
+
+    function sports(){
+      pln(70,90,M(0x4caf50),60,.01,-60);
+      pln(.2,70,M(0xffffff),60,.02,-60);
+      for(var s=-1;s<=1;s+=2){
+        for(var p=-1;p<=1;p+=2)cyl(.08,.08,2.5,8,M(0xffffff,{metalness:.3}),60+p*8,1.25,-60+s*45);
+        box(16,.08,.08,M(0xffffff,{metalness:.3}),60,2.5,-60+s*45);
+      }
+      pln(18,22,M(0xff9800),-70,.01,-30);
+      for(var s=-1;s<=1;s+=2){
+        cyl(.12,.15,5,8,M(0xffffff,{metalness:.3}),-70,2.5,-30+s*8);
+        box(1.8,1.1,.1,M(0xffffff),-70,3.5,-30+s*7);
+        var r=tor(.25,.03,M(0xff6f00,{metalness:.6}),-70,3,-30+s*6.5);r.rotation.x=Math.PI/2;
+      }
+      pln(12,20,M(0x795548),-70,.01,-60);
+      box(.1,2.4,12.2,M(0xffffff),-70,1.2,-60);
+      pln(25,30,M(0x8bc34a),70,.01,-95);
+    }
+
+    function parking(){
+      pln(26,28,M(0x616161),40,.01,78);
+      for(var i=0;i<7;i++)pln(.15,4,M(0xffffff),31+i*3,.02,82);
+      var cc=[0x1565c0,0xc62828,0x2e7d32];
+      for(var i=0;i<3;i++){box(2,.9,4,M(cc[i]),32+i*3.5,.55,82);box(1.8,.6,2.5,M(cc[i]),32+i*3.5,1.2,82);}
+    }
+
+    // ============ PHYSICS & CONTROLS ============
+    function setup(){
+      renderer.domElement.addEventListener('click',function(){if(started)try{renderer.domElement.requestPointerLock();}catch(e){}});
+      document.addEventListener('keydown',function(e){keys[e.code]=true;});
+      document.addEventListener('keyup',function(e){keys[e.code]=false;});
+      document.addEventListener('mousemove',function(e){
+        if(document.pointerLockElement!==renderer.domElement)return;
+        yaw-=e.movementX*.002;pitch-=e.movementY*.002;
+        pitch=Math.max(-Math.PI/2+.05,Math.min(Math.PI/2-.05,pitch));
+      });
+      function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+      addEventListener('resize',resize);resize();
+      document.querySelectorAll('.fb').forEach(function(b){
+        b.addEventListener('click',function(){
+          var f=+b.dataset.f;pos.set(0,f*FH+PH,15);vel.set(0,0,0);curFloor=f;
+          document.querySelectorAll('.fb').forEach(function(x){x.classList.toggle('on',+x.dataset.f===f)});
+        });
+      });
+    }
+
+    function collides(x,z,yB,yT){
+      for(var i=0;i<walls.length;i++){var w=walls[i];
+        if(x>w.minX-PR&&x<w.maxX+PR&&z>w.minZ-PR&&z<w.maxZ+PR&&yT>w.minY&&yB<w.maxY)return true;
+      }return false;
+    }
+    function floorAt(x,z){
+      var best=-999;
+      for(var i=0;i<floors.length;i++){var f=floors[i];
+        if(x>=f.minX&&x<=f.maxX&&z>=f.minZ&&z<=f.maxZ&&f.y>best-.1){
+          var onS=false;
+          for(var j=0;j<stairs.length;j++){var st=stairs[j];
+            if(x>=st.minX&&x<=st.maxX&&z>=st.minZ&&z<=st.maxZ){
+              var p=Math.max(0,Math.min(1,(st.z+st.td/2-z)/st.td));
+              var sy=st.by+p*(st.ty-st.by);
+              if(sy>best){best=sy;onS=true;}
+            }
+          }
+          if(!onS&&f.y>best)best=f.y;
+        }
+      }return best;
+    }
+    function tryMove(nx,nz,yB,yT){
+      if(!collides(nx,pos.z,yB,yT))pos.x=nx;
+      if(!collides(pos.x,nz,yB,yT))pos.z=nz;
+    }
+    function checkRooms(){
+      var inR=null;
+      for(var i=0;i<rooms.length;i++){var r=rooms[i];var fy=r.floor*FH;
+        if(pos.x>=r.x-r.w/2&&pos.x<=r.x+r.w/2&&pos.z>=r.z-r.d/2&&pos.z<=r.z+r.d/2&&Math.abs(pos.y-(fy+PH))<1.5){inR=r;break;}
+      }
+      if(inR!==curRoom){curRoom=inR;
+        if(inR){document.getElementById('loc').textContent=inR.name;
+          document.getElementById('rn').textContent=inR.name;document.getElementById('rd').textContent=inR.desc;
+          document.getElementById('ri').style.display='block';clearTimeout(window._t);
+          window._t=setTimeout(function(){document.getElementById('ri').style.display='none'},5000);
+        }else document.getElementById('loc').textContent='Campus';
+      }
+    }
+    function updFloor(){
+      var y=pos.y-PH,nf=0;
+      if(y<-2)nf=-1;else if(y>2&&y<6)nf=1;else if(y>=6)nf=2;
+      if(nf!==curFloor){curFloor=nf;document.querySelectorAll('.fb').forEach(function(b){b.classList.toggle('on',+b.dataset.f===nf)});}
+    }
+    function minimap(){
+      var c=document.getElementById('mmc'),ctx=c.getContext('2d'),s=140,sc=.38;
+      ctx.fillStyle='#7cb342';ctx.fillRect(0,0,s,s);
+      ctx.fillStyle='#f5f5dc';ctx.fillRect(s/2-28*sc,s/2-16*sc+8*sc,56*sc,32*sc);
+      ctx.fillStyle='#fff8e1';ctx.fillRect(s/2-69*sc,s/2+18*sc,28*sc,20*sc);
+      ctx.fillStyle='#eceff1';ctx.fillRect(s/2+44*sc,s/2+15*sc,28*sc,35*sc);
+      ctx.fillStyle='#4caf50';ctx.fillRect(s/2+32*sc,s/2-72*sc,70*sc,90*sc);
+      var px=s/2+pos.x*sc,pz=s/2-pos.z*sc+35*sc;
+      ctx.fillStyle='#f00';ctx.beginPath();ctx.arc(px,pz,3,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#f00';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(px+Math.sin(yaw)*7,pz+Math.cos(yaw)*7);ctx.stroke();
+    }
+
+    function animate(){
+      requestAnimationFrame(animate);
+      var t=performance.now(),dt=Math.min((t-lastT)/1000,.05);lastT=t;
+      if(started&&document.pointerLockElement){
+        var sp=(keys['ShiftLeft']||keys['ShiftRight'])?RSPD:WSPD;
+        var fwd=(keys['KeyW']||keys['ArrowUp']?1:0)-(keys['KeyS']||keys['ArrowDown']?1:0);
+        var str=(keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0);
+        var fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
+        vel.y-=G*dt;
+        var dx=(fx*fwd+rx*str)*sp*dt,dz=(fz*fwd+rz*str)*sp*dt;
+        var yB=pos.y-PH,yT=pos.y+.2;
+        tryMove(pos.x+dx,pos.z+dz,yB,yT);
+        pos.y+=vel.y*dt;
+        var fY=floorAt(pos.x,pos.z);
+        if(pos.y-PH<fY+.01){pos.y=fY+PH;vel.y=0;grounded=true;}
+        if(keys['Space']&&grounded){vel.y=JV;grounded=false;}
+        if(pos.y<-15){pos.set(0,PH,70);vel.set(0,0,0);}
+        checkRooms();updFloor();
+      }
+      camera.position.copy(pos);
+      camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+      minimap();renderer.render(scene,camera);
+    }
+
+    // ============ INIT ============
+    scene=new THREE.Scene();
+    scene.background=new THREE.Color(0x87CEEB);
+    scene.fog=new THREE.Fog(0x87CEEB,70,300);
+    camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,500);
+    camera.position.copy(pos);
+    renderer=new THREE.WebGLRenderer({antialias:true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    renderer.setSize(innerWidth,innerHeight);
+    renderer.setClearColor(0x87CEEB);
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    document.getElementById('cv').appendChild(renderer.domElement);
+    build();setup();
+    setTimeout(function(){var l=document.getElementById('load');if(l){l.style.opacity='0';setTimeout(function(){l.style.display='none'},600);}},800);
+    animate();
+  }catch(e){
+    showErr('Error: '+e.message+'\n'+e.stack);
   }
-  return best;
-}
-function tryMove(nx,nz,yB,yT){
-  if(!collides(nx,pos.z,yB,yT))pos.x=nx;
-  if(!collides(pos.x,nz,yB,yT))pos.z=nz;
-}
-function checkRooms(){
-  let inR=null;
-  for(const r of rooms){
-    const fy=r.floor*FH;
-    if(pos.x>=r.x-r.w/2&&pos.x<=r.x+r.w/2&&pos.z>=r.z-r.d/2&&pos.z<=r.z+r.d/2&&Math.abs(pos.y-(fy+PH))<1.5){inR=r;break;}
-  }
-  if(inR!==curRoom){
-    curRoom=inR;
-    if(inR){
-      document.getElementById('loc').textContent=inR.name;
-      document.getElementById('rn').textContent=inR.name;
-      document.getElementById('rd').textContent=inR.desc;
-      document.getElementById('ri').style.display='block';
-      clearTimeout(window._t);
-      window._t=setTimeout(()=>document.getElementById('ri').style.display='none',6000);
-    } else document.getElementById('loc').textContent='Campus';
-  }
-}
-function updFloor(){
-  const y=pos.y-PH;let nf=0;
-  if(y<-2)nf=-1;else if(y>2&&y<6)nf=1;else if(y>=6)nf=2;
-  if(nf!==curFloor){curFloor=nf;document.querySelectorAll('.fb').forEach(b=>b.classList.toggle('on',+b.dataset.f===nf));}
-}
-function minimap(){
-  const c=document.getElementById('mmc'),ctx=c.getContext('2d'),s=150,sc=.4;
-  ctx.fillStyle='#7cb342';ctx.fillRect(0,0,s,s);
-  ctx.fillStyle='#f5f5dc';ctx.fillRect(s/2-28*sc,s/2-16*sc+8*sc,56*sc,32*sc);
-  ctx.fillStyle='#fff8e1';ctx.fillRect(s/2-69*sc,s/2+18*sc,28*sc,20*sc);
-  ctx.fillStyle='#eceff1';ctx.fillRect(s/2+44*sc,s/2+15*sc,28*sc,35*sc);
-  ctx.fillStyle='#fff3e0';ctx.fillRect(s/2-57*sc,s/2-28*sc,14*sc,12*sc);
-  ctx.fillStyle='#4caf50';ctx.fillRect(s/2+32*sc,s/2-72*sc,70*sc,90*sc);
-  ctx.fillStyle='#616161';ctx.fillRect(s/2+27*sc,s/2+63*sc,26*sc,28*sc);
-  const px=s/2+pos.x*sc,pz=s/2-pos.z*sc+35*sc;
-  ctx.fillStyle='#ff0000';ctx.beginPath();ctx.arc(px,pz,3,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#ff0000';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(px+Math.sin(yaw)*7,pz+Math.cos(yaw)*7);ctx.stroke();
 }
 
-function animate(){
-  requestAnimationFrame(animate);
-  const t=performance.now(),dt=Math.min((t-lastT)/1000,.05);lastT=t;
-  if(started&&document.pointerLockElement){
-    const sp=keys['ShiftLeft']||keys['ShiftRight']?RSPD:WSPD;
-    const fwd=(keys['KeyW']||keys['ArrowUp']?1:0)-(keys['KeyS']||keys['ArrowDown']?1:0);
-    const str=(keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0);
-    const fx=Math.sin(yaw),fz=-Math.cos(yaw);
-    const rx=Math.cos(yaw),rz=Math.sin(yaw);
-    vel.y-=G*dt;
-    const dx=(fx*fwd+rx*str)*sp*dt;
-    const dz=(fz*fwd+rz*str)*sp*dt;
-    const yB=pos.y-PH,yT=pos.y+.2;
-    tryMove(pos.x+dx,pos.z+dz,yB,yT);
-    pos.y+=vel.y*dt;
-    const fY=floorAt(pos.x,pos.z);
-    if(pos.y-PH<fY+.01){pos.y=fY+PH;vel.y=0;grounded=true;}
-    if(keys['Space']&&grounded){vel.y=JV;grounded=false;}
-    if(pos.y<-15){pos.set(0,PH,70);vel.set(0,0,0);}
-    checkRooms();updFloor();
-  }
-  camera.position.copy(pos);
-  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
-  minimap();
-  renderer.render(scene,camera);
-}
-
-function begin(){
-  var g=document.getElementById('go');
-  if(g)g.style.display='none';
+window.begin=function(){
+  var g=document.getElementById('go');if(g)g.style.display='none';
   started=true;
   try{renderer.domElement.requestPointerLock();}catch(e){}
-}
+};
 
-// Init
-scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87CEEB);
-scene.fog=new THREE.Fog(0x87CEEB,70,350);
-camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,500);
-camera.position.copy(pos);
-renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-document.getElementById('cv').appendChild(renderer.domElement);
-build();
-setup();
-setTimeout(()=>{document.getElementById('load').style.opacity='0';setTimeout(()=>document.getElementById('load').style.display='none',800)},1000);
-animate();
+function showErr(msg){
+  var e=document.getElementById('err');e.textContent=msg;e.style.display='block';
+  var l=document.getElementById('load');if(l)l.style.display='none';
+}
 </script>
 </body>
 </html>
