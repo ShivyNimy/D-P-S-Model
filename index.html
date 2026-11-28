@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DPS Firozabad - 3D Interactive Campus</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background: #87CEEB; }
+        #canvas-container { width: 100vw; height: 100vh; position: relative; }
+        canvas { display: block; }
+
+        #loading-screen {
+            position: fixed; inset: 0;
+            background: linear-gradient(135deg, #0d47a1, #1a237e);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 1000; color: white; transition: opacity 1s ease;
+        }
+        #loading-screen h1 { font-size: 3em; margin-bottom: 5px; text-shadow: 2px 2px 8px rgba(0,0,0,0.5); }
+        #loading-screen .dps-red { color: #FFD700; }
+        #loading-screen h2 { font-size: 1.3em; font-weight: 300; margin-bottom: 30px; opacity: 0.9; }
+        .loader { width: 60px; height: 60px; border: 5px solid rgba(255,255,255,0.2); border-top-color: #FFD700;
+                  border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #loading-text { margin-top: 20px; font-size: 1.1em; }
+
+        #welcome-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200;
+            display: flex; justify-content: center; align-items: center; cursor: pointer;
+        }
+        #welcome-box {
+            background: linear-gradient(135deg, #0d47a1, #b71c1c);
+            padding: 40px 50px; border-radius: 20px; text-align: center;
+            color: white; border: 3px solid #FFD700; max-width: 550px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        #welcome-box h1 { font-size: 2.3em; color: #FFD700; margin-bottom: 5px; }
+        #welcome-box .subtitle { font-size: 1.1em; opacity: 0.9; margin-bottom: 25px; }
+        #welcome-box p { margin-bottom: 12px; line-height: 1.6; font-size: 0.95em; }
+        .ctrl-key { display: inline-block; background: #333; padding: 3px 10px; border-radius: 4px;
+                    margin: 2px; font-family: monospace; border: 1px solid #555; font-size: 0.9em; }
+        #welcome-box .start-hint { margin-top: 20px; font-size: 1.1em; color: #FFD700; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+        #hud {
+            position: fixed; top: 15px; left: 15px; z-index: 100;
+            background: rgba(0,0,0,0.75); color: white; padding: 15px 20px;
+            border-radius: 12px; backdrop-filter: blur(10px); max-width: 340px;
+            border-left: 4px solid #FFD700;
+        }
+        #hud h3 { color: #FFD700; font-size: 1.2em; margin-bottom: 5px; }
+        #loc-text { font-size: 1em; }
+        #room-info-panel {
+            position: fixed; top: 15px; right: 15px; z-index: 100;
+            background: rgba(13,71,161,0.92); color: white; padding: 18px 22px;
+            border-radius: 12px; backdrop-filter: blur(10px); max-width: 320px;
+            display: none; border-left: 4px solid #FFD700;
+        }
+        #room-info-panel h3 { color: #FFD700; margin-bottom: 8px; font-size: 1.15em; }
+        #room-info-panel p { font-size: 0.88em; line-height: 1.5; }
+
+        #controls-bar {
+            position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); z-index: 100;
+            background: rgba(0,0,0,0.75); color: white; padding: 10px 25px;
+            border-radius: 30px; font-size: 0.82em; backdrop-filter: blur(10px);
+            display: flex; gap: 15px; align-items: center;
+        }
+        #controls-bar span { color: #FFD700; font-weight: bold; }
+
+        #floor-panel {
+            position: fixed; right: 15px; top: 50%; transform: translateY(-50%); z-index: 100;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .floor-btn {
+            background: rgba(0,0,0,0.75); color: white; border: 2px solid #FFD700;
+            width: 52px; height: 52px; border-radius: 10px; cursor: pointer;
+            font-weight: bold; font-size: 0.85em; transition: all 0.2s; font-family: inherit;
+        }
+        .floor-btn:hover { background: rgba(255,215,0,0.3); transform: scale(1.05); }
+        .floor-btn.active { background: #FFD700; color: #000; }
+
+        #crosshair {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+            width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.7);
+            z-index: 100; pointer-events: none;
+        }
+
+        #minimap {
+            position: fixed; bottom: 15px; right: 15px; width: 180px; height: 180px;
+            background: rgba(0,0,0,0.6); border: 3px solid #FFD700; border-radius: 10px;
+            z-index: 100; overflow: hidden;
+        }
+        #minimap-canvas { width: 100%; height: 100%; }
+
+        #enter-prompt {
+            position: fixed; top: 60%; left: 50%; transform: translateX(-50%); z-index: 100;
+            background: rgba(255,215,0,0.9); color: #000; padding: 10px 25px;
+            border-radius: 8px; font-weight: bold; font-size: 1em; display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-screen">
+        <h1><span class="dps-red">🏫 Delhi Public School</span></h1>
+        <h2>Firozabad — Interactive 3D Campus</h2>
+        <div class="loader"></div>
+        <div id="loading-text">Preparing your virtual tour...</div>
+    </div>
+
+    <div id="welcome-overlay" onclick="startExplore()">
+        <div id="welcome-box">
+            <h1>🏫 Delhi Public School</h1>
+            <p class="subtitle">Firozabad, Uttar Pradesh — Virtual Tour</p>
+            <p>Explore the entire campus in 3D! Walk through the corridors, enter every classroom, visit labs, the dance room, music room, library, basement, auditorium, and more.</p>
+            <p style="margin-top: 15px;">
+                <strong>Move:</strong> <span class="ctrl-key">W</span><span class="ctrl-key">A</span><span class="ctrl-key">S</span><span class="ctrl-key">D</span>
+                &nbsp; <strong>Look:</strong> <span class="ctrl-key">Mouse</span>
+                &nbsp; <strong>Run:</strong> <span class="ctrl-key">Shift</span>
+            </p>
+            <p><strong>Jump:</strong> <span class="ctrl-key">Space</span> &nbsp;|&nbsp; <strong>Stairs:</strong> Walk onto them &nbsp;|&nbsp; <strong>Esc</strong> to release mouse</p>
+            <p>Enter buildings through the main doors, take stairs between floors!</p>
+            <p class="start-hint">▸ Click anywhere to start ◂</p>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+    <div id="crosshair"></div>
+
+    <div id="hud">
+        <h3>📍 DPS Firozabad</h3>
+        <p id="loc-text">Main Entrance</p>
+    </div>
+
+    <div id="room-info-panel">
+        <h3 id="room-name">Room</h3>
+        <p id="room-desc">Description</p>
+    </div>
+
+    <div id="controls-bar">
+        <span>WASD</span> Move &nbsp;|&nbsp; <span>Mouse</span> Look &nbsp;|&nbsp; <span>Shift</span> Run &nbsp;|&nbsp; <span>Space</span> Jump
+    </div>
+
+    <div id="floor-panel">
+        <button class="floor-btn" data-floor="2">2<small>F</small></button>
+        <button class="floor-btn" data-floor="1">1<small>F</small></button>
+        <button class="floor-btn active" data-floor="0">GF</button>
+        <button class="floor-btn" data-floor="-1">B</button>
+    </div>
+
+    <div id="minimap"><canvas id="minimap-canvas" width="180" height="180"></canvas></div>
+    <div id="enter-prompt">Press E or walk forward to enter</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+    // ========== DPS FIROZABAD 3D CAMPUS ==========
+    const SCENE_DATA = {
+        FLOOR_HEIGHT: 4,
+        PLAYER_HEIGHT: 1.7,
+        PLAYER_RADIUS: 0.4,
+        GRAVITY: 28,
+        WALK_SPEED: 5,
+        RUN_SPEED: 9,
+        JUMP_VEL: 9,
+    };
+
+    let scene, camera, renderer;
+    let keys = {};
+    let vel = new THREE.Vector3();
+    let playerPos = new THREE.Vector3(0, SCENE_DATA.PLAYER_HEIGHT, 95);
+    let yaw = Math.PI, pitch = 0;
+    let canJump = false;
+    let started = false;
+    let lastT = performance.now();
+
+    // World data
+    let walls = []; // collision boxes {minX,maxX,minZ,maxZ,minY,maxY}
+    let floorPlanes = []; // walkable surfaces {y, minX,maxX,minZ,maxZ}
+    let roomZones = []; // trigger zones
+    let doorZones = [];
+    let stairs = []; // {x,z,w,d,dir,fromY,toY}
+    let sceneObjects = [];
+    let currentRoom = null;
+    let currentFloor = 0;
+    let nearbyDoor = null;
+
+    // ================ INIT ================
+    function init() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB);
+        scene.fog = new THREE.Fog(0x87CEEB, 80, 350);
+
+        camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 500);
+        camera.position.copy(playerPos);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(innerWidth, innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Lighting
+        const amb = new THREE.AmbientLight(0xffffff, 0.55);
+        scene.add(amb);
+        const sun = new THREE.DirectionalLight(0xfff8dc, 0.85);
+        sun.position.set(60, 120, 80);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048,2048);
+        sun.shadow.camera.left = -180; sun.shadow.camera.right = 180;
+        sun.shadow.camera.top = 180; sun.shadow.camera.bottom = -180;
+        sun.shadow.camera.far = 400;
+        scene.add(sun);
+        const fill = new THREE.DirectionalLight(0xb3d9ff, 0.25);
+        fill.position.set(-50, 40, -60);
+        scene.add(fill);
+
+        buildWorld();
+        setupEvents();
+
+        setTimeout(() => {
+            const ls = document.getElementById('loading-screen');
+            ls.style.opacity = '0';
+            setTimeout(() => ls.style.display = 'none', 1000);
+        }, 1200);
+
+        animate();
+    }
+
+    // ================ EVENT SETUP ================
+    function setupEvents() {
+        addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (e.code === 'KeyE' && nearbyDoor) enterDoor(nearbyDoor);
+        });
+        addEventListener('keyup', e => keys[e.code] = false);
+
+        renderer.domElement.addEventListener('click', () => {
+            if (started) renderer.domElement.requestPointerLock();
+        });
+        addEventListener('mousemove', e => {
+            if (document.pointerLockElement !== renderer.domElement) return;
+            yaw -= e.movementX * 0.002;
+            pitch -= e.movementY * 0.002;
+            pitch = Math.max(-Math.PI/2 + 0.05, Math.min(Math.PI/2 - 0.05, pitch));
+        });
+        addEventListener('resize', () => {
+            camera.aspect = innerWidth/innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(innerWidth, innerHeight);
+        });
+
+        document.querySelectorAll('.floor-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const f = parseInt(btn.dataset.floor);
+                teleportToFloor(f);
+            });
+        });
+    }
+
+    function startExplore() {
+        document.getElementById('welcome-overlay').style.display = 'none';
+        started = true;
+        renderer.domElement.requestPointerLock();
+    }
+
+    function teleportToFloor(f) {
+        const fh = SCENE_DATA.FLOOR_HEIGHT;
+        playerPos.y = Math.abs(f) < 0.5 ? SCENE_DATA.PLAYER_HEIGHT : f*fh + SCENE_DATA.PLAYER_HEIGHT;
+        currentFloor = f;
+        updateFloorButtons();
+        // If teleporting inside building area, move player to corridor
+        if (Math.abs(playerPos.x) < 30 && playerPos.z < 10 && playerPos.z > -15) {
+            playerPos.x = 0;
+        }
+        vel.y = 0;
+    }
+
+    function updateFloorButtons() {
+        document.querySelectorAll('.floor-btn').forEach(b => {
+            b.classList.toggle('active', parseInt(b.dataset.floor) === currentFloor);
+        });
+    }
+
+    // ================ WORLD BUILDING ================
+    function mat(color, opts = {}) {
+        return new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...opts });
+    }
+
+    function addWall(x1,z1,x2,z2,y1,y2,color=0xf5f5dc,thin=false){
+        // Wall from (x1,z1) to (x2,z2), from y=y1 to y=y2 (axis-aligned)
+        const w = Math.abs(x2-x1) || (thin?0.3:0.4);
+        const d = Math.abs(z2-z1) || (thin?0.3:0.4);
+        const h = y2-y1;
+        const cx = (x1+x2)/2, cz = (z1+z2)/2, cy = (y1+y2)/2;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(color));
+        mesh.position.set(cx,cy,cz);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        scene.add(mesh);
+        // Collision
+        walls.push({
+            minX: cx-w/2, maxX: cx+w/2,
+            minZ: cz-d/2, maxZ: cz+d/2,
+            minY: y1, maxY: y2
+        });
+        return mesh;
+    }
+
+    function addFloor(y, x1,z1,x2,z2,color=0xe8dcc8){
+        const w = x2-x1, d = z2-z1;
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w,d), mat(color));
+        mesh.rotation.x = -Math.PI/2;
+        mesh.position.set((x1+x2)/2, y+0.01, (z1+z2)/2);
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        floorPlanes.push({y, minX:x1,maxX:x2,minZ:z1,maxZ:z2});
+        return mesh;
+    }
+
+    function addWindow(x, z, y, w, h, rotY=0) {
+        const g = new THREE.Group();
+        const fr = mat(0xffffff);
+        const gl = new THREE.MeshStandardMaterial({ color:0x89cff0, transparent:true, opacity:0.45, roughness:0.1, metalness:0.2 });
+        const thick = 0.12;
+        g.add(meshBox(w,0.1,thick,fr, 0,h/2,0));
+        g.add(meshBox(w,0.1,thick,fr, 0,-h/2,0));
+        g.add(meshBox(0.1,h,thick,fr, -w/2,0,0));
+        g.add(meshBox(0.1,h,thick,fr, w/2,0,0));
+        g.add(meshBox(w,0.06,thick,fr, 0,0,0));
+        g.add(meshBox(0.06,h,thick,fr, 0,0,0));
+        g.add(meshBox(w-0.2,h-0.2,0.05,gl, 0,0,0.03));
+        g.position.set(x,y,z);
+        g.rotation.y = rotY;
+        scene.add(g);
+    }
+
+    function meshBox(w,h,d,material,x,y,z){
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+        m.position.set(x,y,z);
+        if(material.castShadow !== false) m.castShadow = true;
+        m.receiveShadow = true;
+        return m;
+    }
+
+    function addRoom(name, desc, type, floor, x1,z1,x2,z2, contentFn) {
+        const fh = SCENE_DATA.FLOOR_HEIGHT;
+        const y = floor * fh;
+        const cx=(x1+x2)/2, cz=(z1+z2)/2;
+        const rw=x2-x1, rd=z2-z1;
+
+        // Floor
+        const floorColor = floor===-1 ? 0x555555 : (type==='dance' ? 0xdeb887 : (type==='library'?0xc8b898:0xd2b48c));
+        addFloor(y, x1,z1,x2,z2, floorColor);
+
+        // Doorway position (on corridor side, which is +z side = towards corridor)
+        const doorW = 1.5;
+        const doorX = cx;
+        const doorZ = z2; // corridor side
+
+        // Walls with door opening
+        // Back wall (z1)
+        addWall(x1,z1,x2,z1,y,y+fh, 0xfff8e7);
+        // Left wall (x1)
+        addWall(x1,z1,x1,z2,y,y+fh, 0xfff8e7);
+        // Right wall (x2)
+        addWall(x1,z2,x2,z2,y,y+fh-2.5, 0xfff8e7); // partial wall above door
+        addWall(x1,z1,x1,z1+0.01,y,y+fh, 0xfff8e7); // avoid edge issues - handled above
+        // Front wall split for door
+        const doorStart = doorX - doorW/2;
+        const doorEnd = doorX + doorW/2;
+        if (doorStart > x1) addWall(x1,z2,doorStart,z2,y,y+fh, 0xfff8e7);
+        if (doorEnd < x2) addWall(doorEnd,z2,x2,z2,y,y+fh, 0xfff8e7);
+        // Door lintel
+        addWall(doorStart,z2,doorEnd,z2,y+2.5,y+fh, 0xfff8e7);
+
+        // Windows on back wall
+        for(let i=0;i<2;i++){
+            addWindow(x1+rw*0.25+i*rw*0.5, z1-0.2, y+2.2, 2.5, 2.2, Math.PI);
+        }
+
+        // Door (visual)
+        const doorMat = mat(0x5d4037);
+        const doorMesh = meshBox(doorW, 2.5, 0.08, doorMat, doorX, y+1.25, doorZ-0.05);
+        // Door handle
+        doorMesh.add(meshBox(0.12,0.12,0.08,mat(0xffd700,{metalness:0.7,roughness:0.3}), doorW/2-0.25, 0, 0.12));
+
+        // Room label above door (canvas texture)
+        addLabel(name, doorX, y+3.2, doorZ-0.5, Math.PI, Math.min(rw*0.9, 4));
+
+        // Door trigger zone
+        doorZones.push({
+            x: doorX, z: doorZ-1.5, w: doorW+1, d: 2,
+            roomName: name, roomDesc: desc,
+            targetPos: { x: cx, z: cz-1, y: y + SCENE_DATA.PLAYER_HEIGHT }
+        });
+
+        // Room content
+        if (contentFn) contentFn(x1,z1,x2,z2,y,fh);
+
+        // Room trigger
+        roomZones.push({ name, desc, x:cx,z:cz,w:rw,d:rd, floor });
+    }
+
+    function addLabel(text, x, y, z, rotY=0, w=3) {
+        const c = document.createElement('canvas');
+        c.width=256; c.height=80;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle='rgba(0,0,0,0.8)';
+        roundRect(ctx,0,0,256,80,10,true);
+        ctx.fillStyle='#FFD700';
+        ctx.font='bold 28px Arial';
+        ctx.textAlign='center';
+        ctx.textBaseline='middle';
+        ctx.fillText(text.substring(0,20), 128, 40);
+        const t = new THREE.CanvasTexture(c);
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w*0.31), new THREE.MeshBasicMaterial({map:t,transparent:true}));
+        m.position.set(x,y,z); m.rotation.y = rotY;
+        scene.add(m);
+    }
+
+    function roundRect(ctx,x,y,w,h,r,fill){
+        ctx.beginPath();
+        ctx.moveTo(x+r,y);
+        ctx.arcTo(x+w,y,x+w,y+h,r);
+        ctx.arcTo(x+w,y+h,x,y+h,r);
+        ctx.arcTo(x,y+h,x,y,r);
+        ctx.arcTo(x,y,x+w,y,r);
+        ctx.closePath();
+        if(fill) ctx.fill();
+    }
+
+    function addStairs(x, z, w, rot, floors) {
+        // rot: 0 = going up in -z direction (into building), Math.PI/2 = going up in -x direction
+        const fh = SCENE_DATA.FLOOR_HEIGHT;
+        const steps = 16;
+        const stepDepth = 0.35;
+        const stepH = fh/steps;
+        const totalD = steps*stepDepth;
+
+        for(let f=0;f<floors;f++){
+            const baseY = f*fh;
+            // Going from floor f to f+1
+            for(let i=0;i<steps;i++){
+                let sx=x, sz=z - totalD/2 + i*stepDepth;
+                if(Math.abs(rot)>0.1){
+                    sx = x - totalD/2 + i*stepDepth;
+                    sz = z;
+                }
+                const step = new THREE.Mesh(
+                    new THREE.BoxGeometry(w, stepH, stepDepth),
+                    mat(0xbcaaa4)
+                );
+                step.position.set(sx, baseY + stepH*(i+0.5), sz);
+                step.castShadow = true; step.receiveShadow = true;
+                scene.add(step);
+            }
+            // Stairwell opening walls are handled elsewhere
+            // Add railings
+            for(let side=-1;side<=1;side+=2){
+                const rail = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.08, 1.0, totalD),
+                    mat(0x607d8b, {metalness:0.4})
+                );
+                if(Math.abs(rot)>0.1){
+                    rail.position.set(x, baseY+fh/2, z + side*(w/2+0.2));
+                } else {
+                    rail.position.set(x + side*(w/2+0.2), baseY+fh/2, z);
+                }
+                scene.add(rail);
+            }
+
+            // Register stair as slope for physics
+            stairs.push({
+                minX: x - w/2 - 0.5, maxX: x + w/2 + 0.5,
+                minZ: z - totalD/2 - 0.5, maxZ: z + totalD/2 + 0.5,
+                fromFloor: f, toFloor: f+1,
+                baseY, topY: baseY+fh, z
+            });
+        }
+    }
+
+    // ---------- BUILD CAMPUS ----------
+    function buildWorld() {
+        const fh = SCENE_DATA.FLOOR_HEIGHT;
+
+        // === GROUND ===
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(400,400), mat(0x7cb342, {roughness:0.9}));
+        ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
+        scene.add(ground);
+        floorPlanes.push({y:0, minX:-200,maxX:200,minZ:-200,maxZ:200});
+
+        // Main road
+        const road = new THREE.Mesh(new THREE.PlaneGeometry(14,120), mat(0x424242,{roughness:0.85}));
+        road.rotation.x=-Math.PI/2; road.position.set(0,0.02,140); scene.add(road);
+        // Road markings
+        for(let i=0;i<15;i++){
+            const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.3,3), mat(0xffffff));
+            mark.rotation.x=-Math.PI/2; mark.position.set(0,0.03,80+i*5); scene.add(mark);
+        }
+
+        // Central plaza + pathways
+        const plaza = new THREE.Mesh(new THREE.CircleGeometry(14,32), mat(0xc9a96a));
+        plaza.rotation.x=-Math.PI/2; plaza.position.set(0,0.02,55); scene.add(plaza);
+
+        // Paths
+        const pathMat = mat(0xd4c4a8);
+        const p1 = new THREE.Mesh(new THREE.PlaneGeometry(6,55), pathMat);
+        p1.rotation.x=-Math.PI/2; p1.position.set(0,0.02,28); scene.add(p1);
+        const p2 = new THREE.Mesh(new THREE.PlaneGeometry(5,35), pathMat);
+        p2.rotation.x=-Math.PI/2; p2.rotation.z=Math.PI/2; p2.position.set(-45,0.02,20); scene.add(p2);
+        const p3 = new THREE.Mesh(new THREE.PlaneGeometry(5,35), pathMat);
+        p3.rotation.x=-Math.PI/2; p3.rotation.z=Math.PI/2; p3.position.set(45,0.02,20); scene.add(p3);
+
+        // Fountain
+        const fBase = new THREE.Mesh(new THREE.CylinderGeometry(4,5,0.6,16), mat(0x9e9e9e,{metalness:0.4}));
+        fBase.position.set(0,0.3,55); scene.add(fBase);
+        const fWater = new THREE.Mesh(new THREE.CylinderGeometry(3.5,3.5,0.2,16), mat(0x4fc3f7,{transparent:true,opacity:0.7}));
+        fWater.position.set(0,0.7,55); scene.add(fWater);
+
+        // Flag pole
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.15,18,8), mat(0xcccccc,{metalness:0.7}));
+        pole.position.set(-20,9,58); scene.add(pole);
+        const flag = new THREE.Mesh(new THREE.PlaneGeometry(3,2), mat(0xff6f00,{side:THREE.DoubleSide}));
+        flag.position.set(-21.5,16,58); scene.add(flag);
+
+        // Trees
+        plantTrees();
+
+        // === BOUNDARY WALL & GATE ===
+        buildBoundary();
+
+        // === MAIN SCHOOL BUILDING ===
+        buildMainBuilding();
+
+        // === PRE-PRIMARY BLOCK ===
+        buildPrePrimary();
+
+        // === AUDITORIUM ===
+        buildAuditorium();
+
+        // === CAFETERIA ===
+        buildCafeteria();
+
+        // === SPORTS ===
+        buildSports();
+
+        // === PARKING ===
+        buildParking();
+    }
+
+    function plantTrees(){
+        const positions=[
+            [-30,50],[-18,55],[-40,35],[-60,5],[-72,28],[30,50],[42,55],[52,38],
+            [-58,-15],[-38,-22],[2,-85],[-45,-85],[45,-85],[-85,-45],[85,-45],
+            [-105,45],[105,45],[-92,-82],[92,-82],[-22,-38],[-65,-35],[65,-35],
+            [-5,-45],[-85,5],[-100,85],[100,85],[-90,105],[90,105],[45,-15],[-48,-2],
+            [-75,-60],[75,-60],[0,75],[-60,70],[60,70],[-35,-65],[35,-65]
+        ];
+        positions.forEach(([x,z])=>{
+            const g=new THREE.Group();
+            const h=2.5+Math.random()*2;
+            const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.35,h,7),mat(0x5d4037));
+            trunk.position.y=h/2; trunk.castShadow=true; g.add(trunk);
+            const leafColor = [0x2e7d32,0x388e3c,0x1b5e20][Math.floor(Math.random()*3)];
+            const leaves=new THREE.Mesh(new THREE.SphereGeometry(2+Math.random()*0.5,8,6),mat(leafColor));
+            leaves.position.y=h+1; leaves.castShadow=true; g.add(leaves);
+            const leaves2=new THREE.Mesh(new THREE.SphereGeometry(1.5,7,5),mat(leafColor));
+            leaves2.position.set(0.9,h+0.5,0.5); g.add(leaves2);
+            g.position.set(x,0,z);
+            g.rotation.y=Math.random()*Math.PI*2;
+            scene.add(g);
+        });
+    }
+
+    function buildBoundary() {
+        const wH=2.5;
+        const wMat=mat(0xbcaaa4);
+        const pMat=mat(0x8d6e63);
+        // North wall
+        addWall(-115,-115,115,-115,0,wH, 0xbcaaa4);
+        // West wall
+        addWall(-115,-115,-115,115,0,wH, 0xbcaaa4);
+        // East wall
+        addWall(115,-115,115,115,0,wH, 0xbcaaa4);
+        // South wall with gate opening (gate at z=115, centered)
+        addWall(-115,115,-12,115,0,wH, 0xbcaaa4);
+        addWall(12,115,115,115,0,wH, 0xbcaaa4);
+        // Gate pillars
+        const gp1 = new THREE.Mesh(new THREE.BoxGeometry(2,4.5,2), pMat); gp1.position.set(-10,2.25,115); gp1.castShadow=true; scene.add(gp1);
+        const gp2 = new THREE.Mesh(new THREE.BoxGeometry(2,4.5,2), pMat); gp2.position.set(10,2.25,115); gp2.castShadow=true; scene.add(gp2);
+        walls.push({minX:-11,maxX:-9,minZ:114,maxZ:116,minY:0,maxY:4.5});
+        walls.push({minX:9,maxX:11,minZ:114,maxZ:116,minY:0,maxY:4.5});
+        // Gate panels
+        const gMat = mat(0x1b5e20,{metalness:0.3});
+        for(let s=-1;s<=1;s+=2){
+            const g=new THREE.Mesh(new THREE.BoxGeometry(9,3.5,0.25),gMat);
+            g.position.set(s*5.5,1.75,115); g.castShadow=true; scene.add(g);
+        }
+        // Gate sign
+        addLabel('🏫 DPS FIROZABAD', 0, 5.2, 113, Math.PI, 20);
+        // Guard booth
+        const booth = new THREE.Mesh(new THREE.BoxGeometry(4,3,4), mat(0xffffff));
+        booth.position.set(17,1.5,108); booth.castShadow=true; scene.add(booth);
+        walls.push({minX:15,maxX:19,minZ:106,maxZ:110,minY:0,maxY:3});
+    }
+
+    function buildMainBuilding() {
+        const fh = SCENE_DATA.FLOOR_HEIGHT;
+        const buildingZ = -5; // center z of main building
+        const halfW = 28, halfD = 18;
+
+        // ===== EXTERIOR WALLS (multi-floor) =====
+        // We'll build exterior + roof, then floors/interior rooms
+        for(let f=0;f<3;f++){
+            const y = f*fh;
+
+            // Side walls (full height per floor) - front has entrance opening on GF
+            if(f===0){
+                // Ground floor front: entrance portico with big opening
+                // Front wall split: left section, right section, top lintel
+                addWall(-halfW, buildingZ-halfD, -8, buildingZ-halfD, y, y+fh, 0xf5f5dc);
+                addWall(8, buildingZ-halfD, halfW, buildingZ-halfD, y, y+fh, 0xf5f5dc);
+                addWall(-halfW, buildingZ-halfD, halfW, buildingZ-halfD, y+3.5, y+fh, 0xf5f5dc); // lintel
+            } else {
+                addWall(-halfW, buildingZ-halfD, halfW, buildingZ-halfD, y, y+fh, 0xf5f5dc);
+                // Windows on front
+                for(let i=0;i<7;i++){
+                    addWindow(-22+i*7, buildingZ-halfD-0.25, y+2, 3.5, 2.4);
+                }
+            }
+            // Back wall
+            addWall(-halfW, buildingZ+halfD-8, halfW, buildingZ+halfD-8, y, y+fh, 0xf5f5dc);
+            for(let i=0;i<6;i++){
+                addWindow(-20+i*8, buildingZ+halfD-8-0.25, y+2, 3, 2.4);
+            }
+            // Left wing end
+            addWall(-halfW, buildingZ-halfD, -halfW, buildingZ+halfD-8, y, y+fh, 0xf5f5dc);
+            // Right wing end
+            addWall(halfW, buildingZ-halfD, halfW, buildingZ+halfD-8, y, y+fh, 0xf5f5dc);
+            for(let i=0;i<4;i++){
+                addWindow(-halfW-0.25, buildingZ-halfD+4+i*7, y+2, 3, 2.2, Math.PI/2);
+                addWindow(halfW+0.25, buildingZ-halfD+4+i*7, y+2, 3, 2.2, -Math.PI/2);
+            }
+        }
+
+        // ===== DPS NAME ON FRONT (1st floor level) =====
+        addLabel('DELHI PUBLIC SCHOOL', 0, fh+2.5, buildingZ-halfD-0.6, 0, 22);
+        addLabel('FIROZABAD', 0, fh+0.8, buildingZ-halfD-0.6, 0, 14);
+
+        // ===== ENTRANCE PORTICO =====
+        const portico = new THREE.Mesh(new THREE.BoxGeometry(16,0.4,8), mat(0x8b0000));
+        portico.position.set(0, fh-0.2, buildingZ-halfD-4); portico.castShadow=true; scene.add(portico);
+        for(let i=0;i<5;i++){
+            const p=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.45,fh,10),mat(0xffffff));
+            p.position.set(-7+i*3.5, fh/2, buildingZ-halfD-4); p.castShadow=true; scene.add(p);
+            walls.push({minX:-7+i*3.5-0.5,maxX:-7+i*3.5+0.5,minZ:buildingZ-halfD-4.5,maxZ:buildingZ-halfD-3.5,minY:0,maxY:fh});
+        }
+        // Steps to entrance
+        for(let i=0;i<5;i++){
+            const s = new THREE.Mesh(new THREE.BoxGeometry(14,0.18,1),mat(0xbcaaa4));
+            s.position.set(0,i*0.18, buildingZ-halfD-0.3-i*1); s.receiveShadow=true; s.castShadow=true; scene.add(s);
+        }
+        // Entrance doors
+        for(let i=0;i<2;i++){
+            const d=new THREE.Mesh(new THREE.BoxGeometry(2.5,3.5,0.15),mat(0x4a1c1c));
+            d.position.set(-1.25+i*2.5,1.75, buildingZ-halfD+0.1); d.castShadow=true; scene.add(d);
+        }
+        // Door opening in front wall (GF) - collision: walls already left gap from -8 to +8
+
+        // ===== ROOFS =====
+        const roofMat = mat(0x8b0000);
+        // Central front roof
+        const r1 = new THREE.Mesh(new THREE.BoxGeometry(halfW*2+2,0.6,10),roofMat);
+        r1.position.set(0,3*fh+0.3, buildingZ-halfD+1); r1.castShadow=true; scene.add(r1);
+        // Left wing roof
+        const r2 = new THREE.Mesh(new THREE.BoxGeometry(12,0.6, halfD*2-8),roofMat);
+        r2.position.set(-halfW+6,3*fh+0.3, buildingZ); r2.castShadow=true; scene.add(r2);
+        // Right wing roof
+        const r3 = new THREE.Mesh(new THREE.BoxGeometry(12,0.6, halfD*2-8),roofMat);
+        r3.position.set(halfW-6,3*fh+0.3, buildingZ); r3.castShadow=true; scene.add(r3);
+        // Back connector roof
+        const r4 = new THREE.Mesh(new THREE.BoxGeometry(halfW*2-20,0.6,10),roofMat);
+        r4.position.set(0,3*fh+0.3, buildingZ+halfD-13); r4.castShadow=true; scene.add(r4);
+
+        // Water tank tower
+        const tb = new THREE.Mesh(new THREE.CylinderGeometry(1.5,2,18,8),mat(0xf5f5dc));
+        tb.position.set(halfW-5,9, buildingZ-halfD+6); tb.castShadow=true; scene.add(tb);
+        walls.push({minX:halfW-7,maxX:halfW-3,minZ:buildingZ-halfD+4,maxZ:buildingZ-halfD+8,minY:0,maxY:18});
+        const tank=new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,4,8),mat(0x455a64,{metalness:0.3}));
+        tank.position.set(halfW-5,19,buildingZ-halfD+6); scene.add(tank);
+
+        // ===== CORRIDOR FLOORS (central open corridor) =====
+        // GF corridor
+        addFloor(0, -halfW+2, buildingZ-5, halfW-2, buildingZ+5, 0xe8dcc8);
+        // 1F corridor
+        addFloor(fh, -halfW+2, buildingZ-5, halfW-2, buildingZ+5, 0xe8dcc8);
+        // 2F corridor
+        addFloor(2*fh, -halfW+2, buildingZ-5, halfW-2, buildingZ+5, 0xe8dcc8);
+
+        // Corridor ceiling (so you don't see outside when inside upper floors)
+        // GF ceiling = 1F floor base (already covered by 1F floor)
+        // 1F ceiling = 2F floor
+        // 2F ceiling = roof
+        const ceilMat = mat(0xffffff);
+        for(let f=0;f<3;f++){
+            const c = new THREE.Mesh(new THREE.PlaneGeometry(halfW*2-4,10), ceilMat);
+            c.rotation.x=Math.PI/2; c.position.set(0,(f+1)*fh-0.02, buildingZ); scene.add(c);
+        }
+
+        // Corridor railings for upper floors
+        for(let f=1;f<3;f++){
+            for(let side=-1;side<=1;side+=2){
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(halfW*2-4,1,0.15),mat(0x90a4ae,{metalness:0.4}));
+                rail.position.set(0, f*fh+0.5, buildingZ + side*5); scene.add(rail);
+            }
+        }
+
+        // ===== STAIRS (central, on the right side of entrance hall) =====
+        addStairs(18, buildingZ+2, 3, 0, 3); // Goes from GF to 2F (3 floors)
+        // Add stairwell walls
+        for(let f=0;f<3;f++){
+            const y=f*fh;
+            // Right of stair
+            addWall(22, buildingZ-4, 22, buildingZ+8, y, y+fh, 0xfff8e7);
+        }
+
+        // === BASEMENT ===
+        buildBasement();
+
+        // === ROOMS - LEFT WING (classrooms) + RIGHT WING (labs & special) ===
+        buildClassroomsAndLabs(buildingZ, halfW, halfD);
+    }
+
+    function buildBasement() {
+        const fh = SCENE_DATA.FLOOR_HEIGHT;
+        const by = -fh; // basement y
+        const bZ = -5;
+        const halfW=28, halfD=18;
+
+        // Basement floor
+        addFloor(by, -halfW+2, bZ-halfD+2, halfW-2, bZ+halfD-2, 0x555555);
+        // Basement ceiling (GF floor)
+        const ceil = new THREE.Mesh(new THREE.PlaneGeometry(halfW*2-4, halfD*2-12), mat(0x424242));
+        ceil.rotation.x=Math.PI/2; ceil.position.set(0,-0.02,bZ); scene.add(ceil);
+
+        // Basement walls (already exterior from above but we need interior dividers)
+        // Storage room
+        addRoom('Basement - Storage', 'Underground storage for school supplies, sports equipment, and archives.', 'storage', -1,
+            -24, bZ-halfD+2, -8, bZ-2,
+            (x1,z1,x2,z2,y,fh)=>{
+                const shelfMat = mat(0x5d4037);
+                for(let i=0;i<4;i++){
+                    const s = new THREE.Mesh(new THREE.BoxGeometry(0.6,2.5,3),shelfMat);
+                    s.position.set((x1+x2)/2 - 6 + i*2, y+1.25, (z1+z2)/2); s.castShadow=true; scene.add(s);
+                }
+                // Boxes
+                for(let i=0;i<8;i++){
+                    const box = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.6,0.6),mat(0x8d6e63));
+                    box.position.set(x1+1.5+i*0.8, y+0.3, z2-2); scene.add(box);
+                }
+            });
+
+        // Multipurpose hall (large)
+        addRoom('Basement - Multipurpose Hall', 'Large underground hall for examinations, events, and indoor activities.', 'hall', -1,
+            -6, bZ-halfD+2, 20, bZ+halfD-2,
+            (x1,z1,x2,z2,y,fh)=>{
+                const cx=(x1+x2)/2, cz=(z1+z2)/2;
+                // Stage
+                const stage = new THREE.Mesh(new THREE.BoxGeometry(15,1,6),mat(0x8b4513));
+                stage.position.set(cx,y+0.5,z1+4); stage.castShadow=true; scene.add(stage);
+                // Rows of chairs
+                for(let r=0;r<8;r++){
+                    for(let c=0;c<12;c++){
+                        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.8,0.5),mat(0x333333));
+                        ch.position.set(x1+2+c*1, y+0.4, z1+8+r*1.3); ch.castShadow=true; scene.add(ch);
+                    }
+                }
+            });
+
+        // Utility / Electrical room
+        addRoom('Basement - Server Room', 'Server and electrical room housing the school IT infrastructure.', 'utility', -1,
+            -24, bZ-2, -8, bZ+halfD-2,
+            (x1,z1,x2,z2,y,fh)=>{
+                const rackMat = mat(0x212121,{metalness:0.5});
+                for(let i=0;i<4;i++){
+                    const rack = new THREE.Mesh(new THREE.BoxGeometry(0.8,2.2,1),rackMat);
+                    rack.position.set(x1+1.5+i*1.5, y+1.1, (z1+z2)/2); rack.castShadow=true; scene.add(rack);
+                    // LEDs
+                    for(let j=0;j<5;j++){
+                        const led = new THREE.Mesh(new THREE.SphereGeometry(0.04,6,6),
+                            new THREE.MeshBasicMaterial({color:0x00ff00}));
+                        led.position.set(x1+1.5+i*1.5+0.3, y+0.5+j*0.3, (z1+z2)/2+0.5); scene.add(led);
+                    }
+                }
+            });
+
+        // Stairs from GF to basement (near main stairs)
+        // Add a downward staircase near the main stairs
+        const steps = 16, stepDepth=0.3, stepH=fh/steps;
+        for(let i=0;i<steps;i++){
+            const s = new THREE.Mesh(new THREE.BoxGeometry(3,stepH,stepDepth),mat(0x616161));
+            s.position.set(18, bZ-3 - stepH*(i+0.5), bZ+4 - i*stepDepth); scene.add(s);
+        }
+    }
+
+    function buildClassroomsAndLabs(bZ, halfW, halfD) {
+        const fh = SCENE_DATA.FLOOR_HEIGHT;
+        let classNum = 1;
+
+        // Define rooms for each floor
+        // Left wing rooms (x from -28 to -18): 3 classrooms per floor along z
+        // Right wing rooms (x from 18 to 28): special rooms/labs per floor
+
+        const roomLayout = {
+            0: { // Ground Floor
+                left: [
+                    { n: 'Classroom Nursery-A', t: 'class', d: 'Nursery classroom with colorful learning aids, toys, and a cozy reading corner.' },
+                    { n: 'Classroom Nursery-B', t: 'class', d: 'Nursery section with interactive whiteboard and play-based learning materials.' },
+                    { n: 'Classroom Prep', t: 'class', d: 'Prep class for young learners with alphabet charts, number games, and activity tables.' },
+                    { n: 'Classroom KG-A', t: 'class', d: 'Kindergarten A - foundational learning through stories, rhymes, and creative play.' },
+                    { n: 'Classroom KG-B', t: 'class', d: 'Kindergarten B with dedicated art corner, block area, and puppet theater.' },
+                ],
+                right: [
+                    { n: 'Physics Lab', t: 'lab', d: 'Well-equipped Physics lab with optics bench, electrical circuits, pendulum setups, and measuring instruments.' },
+                    { n: 'Chemistry Lab', t: 'lab', d: 'Chemistry lab with fume hoods, reagent shelves, Bunsen burners, and safety equipment.' },
+                    { n: 'Biology Lab', t: 'lab', d: 'Biology lab with microscopes, specimen jars, anatomical models, and botanical samples.' },
+                    { n: 'Wellness Room / Clinic', t: 'medical', d: 'Medical room with first aid, beds for sick students, and a visiting doctor. Staffed by a trained nurse.' },
+                    { n: 'Administrative Office', t: 'office', d: 'Main administrative office for admissions, fee collection, and general inquiries.' },
+                ]
+            },
+            1: { // First Floor
+                left: [
+                    { n: 'Classroom I-A', t: 'class', d: 'Class 1 - Primary section with caring teachers and a colorful learning environment.' },
+                    { n: 'Classroom II-A', t: 'class', d: 'Class 2 - Building foundations in language, math, and environmental studies.' },
+                    { n: 'Classroom III-A', t: 'class', d: 'Class 3 - Developing reading fluency, mathematical thinking, and scientific curiosity.' },
+                    { n: 'Classroom IV-A', t: 'class', d: 'Class 4 - Enhanced curriculum with computer-aided learning and project work.' },
+                    { n: 'Classroom V-A', t: 'class', d: 'Class 5 - Preparing for middle school with advanced concepts and extracurricular activities.' },
+                ],
+                right: [
+                    { n: 'Computer Lab', t: 'computer', d: 'Air-conditioned computer lab with 40+ PCs, high-speed internet, and latest educational software.' },
+                    { n: 'Mathematics Lab', t: 'math', d: 'Maths lab with geometric models, abacuses, puzzles, and interactive learning kits.' },
+                    { n: 'AR/VR Lab', t: 'vr', d: 'State-of-the-art AR/VR lab with VR headsets for immersive learning experiences across subjects.' },
+                    { n: 'Robotics Lab', t: 'robotics', d: 'New robotics lab with Arduino, Raspberry Pi kits, and hands-on STEM learning stations.' },
+                    { n: 'Staff Room (Ground)', t: 'staff', d: 'Ground floor staff room for primary section teachers with seating and work desks.' },
+                ]
+            },
+            2: { // Second Floor
+                left: [
+                    { n: 'Classroom VI-A', t: 'class', d: 'Class 6 - Middle school begins with specialized subject teachers and deeper curriculum.' },
+                    { n: 'Classroom VII-A', t: 'class', d: 'Class 7 - Focus on analytical skills, language proficiency, and scientific method.' },
+                    { n: 'Classroom VIII-A', t: 'class', d: 'Class 8 - Pre-board preparation foundation with comprehensive subject coverage.' },
+                    { n: 'Classroom IX-A', t: 'class', d: 'Class 9 - CBSE-aligned curriculum with lab sessions, projects, and assessments.' },
+                    { n: 'Classroom X-A', t: 'class', d: 'Class 10 - Board exam preparation with mock tests, revision sessions, and dedicated faculty support.' },
+                    { n: 'Classroom XI-Sci', t: 'class', d: 'Class 11 Science stream - PCM/PCB combinations with advanced labs and career guidance.' },
+                    { n: 'Classroom XII-Com', t: 'class', d: 'Class 12 Commerce/Arts stream with specialized coaching and college preparation.' },
+                ],
+                right: [
+                    { n: 'Library', t: 'library', d: 'School library with 10,000+ books, reference section, periodicals, and a quiet reading zone.' },
+                    { n: 'Dance Room', t: 'dance', d: 'Spacious dance room with wall-to-wall mirrors, ballet barres, wooden floor, and music system.' },
+                    { n: 'Music Room', t: 'music', d: 'Music room with harmonium, tabla, keyboard, guitars, sitar, and vocal training space.' },
+                    { n: 'Art Room', t: 'art', d: 'Art and craft room with easels, painting supplies, clay modeling, and display of student artwork.' },
+                    { n: 'Staff Room (Senior)', t: 'staff', d: 'Senior wing staff room with lockers, pantry, computers, and a resting area for teachers.' },
+                ]
+            }
+        };
+
+        // Place classrooms on left wing (x negative side)
+        // Rooms are 6 units wide in Z, 8 units deep
+        for(let floor=0;floor<3;floor++){
+            const y = floor*fh;
+            const rooms = roomLayout[floor];
+
+            // Left wing - classrooms
+            rooms.left.forEach((r, i) => {
+                const zStart = bZ - halfD + 2 + i*6;
+                const zEnd = zStart + 5.5;
+                addRoom(r.n, r.d, r.t, floor,
+                    -26, zStart, -18, zEnd,
+                    genRoomContent(r.t, 'left')
+                );
+            });
+
+            // Right wing - special rooms
+            rooms.right.forEach((r, i) => {
+                const zStart = bZ - halfD + 2 + i*6;
+                const zEnd = zStart + 5.5;
+                addRoom(r.n, r.d, r.t, floor,
+                    18, zStart, 26, zEnd,
+                    genRoomContent(r.t, 'right')
+                );
+            });
+        }
+    }
+
+    function genRoomContent(type, side) {
+        return (x1,z1,x2,z2,y,fh) => {
+            const cx=(x1+x2)/2, cz=(z1+z2)/2, rw=x2-x1, rd=z2-z1;
+
+            if(type === 'class') {
+                // Desks in rows facing back wall
+                const deskMat = mat(0x8d6e63);
+                for(let row=0;row<4;row++){
+                    for(let col=0;col<2;col++){
+                        const d = new THREE.Mesh(new THREE.BoxGeometry(1.8,0.7,0.7),deskMat);
+                        d.position.set(cx-1+col*2, y+0.35, cz-1+row*1.5); d.castShadow=true; scene.add(d);
+                        // Chairs
+                        const ch = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.8,0.5),mat(0x555555));
+                        ch.position.set(cx-1+col*2, y+0.4, cz-1+row*1.5+0.6); ch.castShadow=true; scene.add(ch);
+                    }
+                }
+                // Blackboard
+                const bb = new THREE.Mesh(new THREE.BoxGeometry(5,1.5,0.1),mat(0x2d5016,{roughness:0.9}));
+                bb.position.set(cx,y+2.5,z1+0.2); scene.add(bb);
+                // Teacher desk
+                const td = new THREE.Mesh(new THREE.BoxGeometry(2,0.8,1),deskMat);
+                td.position.set(cx,y+0.4,z1+2); td.castShadow=true; scene.add(td);
+                // Clock
+                const clock = new THREE.Mesh(new THREE.CircleGeometry(0.3,24),mat(0xffffff));
+                clock.position.set(cx+2,y+3.3,z1+0.2); scene.add(clock);
+            }
+            else if(type === 'lab') {
+                const tMat = mat(0x263238,{metalness:0.2});
+                for(let i=0;i<3;i++){
+                    const t = new THREE.Mesh(new THREE.BoxGeometry(5,0.8,1.5),tMat);
+                    t.position.set(cx,y+0.4,cz-2+i*2.5); t.castShadow=true; scene.add(t);
+                    // Stools
+                    for(let j=0;j<4;j++){
+                        const s = new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.6,8),mat(0x424242));
+                        s.position.set(cx-2+j*1.3, y+0.3, cz-2+i*2.5+1); s.castShadow=true; scene.add(s);
+                    }
+                }
+                // Blackboard
+                const bb = new THREE.Mesh(new THREE.BoxGeometry(5,1.5,0.1),mat(0x1a237e));
+                bb.position.set(cx,y+2.5,z1+0.2); scene.add(bb);
+            }
+            else if(type === 'computer') {
+                for(let r=0;r<3;r++){
+                    for(let c=0;c<4;c++){
+                        const desk = new THREE.Mesh(new THREE.BoxGeometry(1.1,0.7,0.6),mat(0x37474f));
+                        desk.position.set(cx-2+c*1.3, y+0.35, cz-2+r*2); desk.castShadow=true; scene.add(desk);
+                        const mon = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.45,0.04),mat(0x111111));
+                        mon.position.set(cx-2+c*1.3, y+0.95, cz-2+r*2-0.28); scene.add(mon);
+                        const kb = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.04,0.18),mat(0x263238));
+                        kb.position.set(cx-2+c*1.3, y+0.72, cz-2+r*2); scene.add(kb);
+                        const chair = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.8,0.4),mat(0x263238));
+                        chair.position.set(cx-2+c*1.3, y+0.4, cz-2+r*2+0.6); scene.add(chair);
+                    }
+                }
+            }
+            else if(type === 'dance') {
+                // Mirrors on back wall
+                const mirror = new THREE.Mesh(new THREE.PlaneGeometry(rw-1,fh-1),mat(0xc0c0c0,{metalness:0.9,roughness:0.05}));
+                mirror.position.set(cx,y+fh/2,z1+0.2); scene.add(mirror);
+                // Ballet barres
+                for(let s=-1;s<=1;s+=2){
+                    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,rw-3),mat(0x8d6e63));
+                    b.rotation.z=Math.PI/2; b.position.set(cx,y+1,cz+s*(rd/2-1.5)); scene.add(b);
+                }
+                // Speaker
+                const sp = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.6,0.3),mat(0x212121));
+                sp.position.set(x2-1,y+fh-1,z1+1); scene.add(sp);
+            }
+            else if(type === 'music') {
+                // Stage area
+                const st = new THREE.Mesh(new THREE.BoxGeometry(4,0.3,2),mat(0x5d4037));
+                st.position.set(cx,y+0.15,z1+2); scene.add(st);
+                // Instruments
+                const harm = new THREE.Mesh(new THREE.BoxGeometry(1.2,0.5,0.6),mat(0x8d6e63));
+                harm.position.set(cx-1,y+0.5,z1+2); scene.add(harm);
+                // Tabla
+                for(let i=0;i<2;i++){
+                    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.15,0.3,12),mat(0x5d4037));
+                    t.position.set(cx+0.8+i*0.5,y+0.3,z1+2); scene.add(t);
+                }
+                // Keyboard
+                const kb = new THREE.Mesh(new THREE.BoxGeometry(1.3,0.1,0.4),mat(0x212121));
+                kb.position.set(cx,y+0.9,z1+3.5); scene.add(kb);
+                const kbStand = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.8,0.1),mat(0x424242));
+                kbStand.position.set(cx,y+0.4,z1+3.5); scene.add(kbStand);
+                // Cushions
+                for(let r=0;r<2;r++)for(let c=0;c<5;c++){
+                    const cu = new THREE.Mesh(new THREE.BoxGeometry(0.8,0.08,0.8),mat(0xd32f2f));
+                    cu.position.set(cx-2+c,y+0.04,cz+r*1.5+1); scene.add(cu);
+                }
+            }
+            else if(type === 'library') {
+                // Bookshelves along walls
+                const shelfMat = mat(0x5d4037);
+                const bCols=[0xc62828,0x1565c0,0x2e7d32,0xf9a825,0x6a1b9a,0x00838f,0xef6c00,0x4a148c];
+                for(let side=0;side<2;side++){
+                    for(let i=0;i<5;i++){
+                        const s = new THREE.Mesh(new THREE.BoxGeometry(0.5,2.5,1.3),shelfMat);
+                        s.position.set(side===0?x1+0.5:x2-0.5, y+1.25, z1+2+i*1.8); s.castShadow=true; scene.add(s);
+                        for(let j=0;j<6;j++){
+                            const bk = new THREE.Mesh(new THREE.BoxGeometry(0.35,0.3,0.15),
+                                mat(bCols[Math.floor(Math.random()*bCols.length)]));
+                            bk.position.set(side===0?x1+0.8:x2-0.8, y+0.5+j*0.35, z1+2+i*1.8);
+                            if(side===1) bk.rotation.y=Math.PI;
+                            scene.add(bk);
+                        }
+                    }
+                }
+                // Reading tables
+                for(let i=0;i<2;i++){
+                    const t = new THREE.Mesh(new THREE.BoxGeometry(2.5,0.7,1),mat(0x8d6e63));
+                    t.position.set(cx-1.5+i*3,y+0.35,cz); t.castShadow=true; scene.add(t);
+                    for(let j=0;j<3;j++){
+                        const ch = new THREE.Mesh(new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.5,8),mat(0x5d4037)));
+                        scene.add(ch);
+                    }
+                }
+            }
+            else if(type === 'vr') {
+                for(let i=0;i<4;i++){
+                    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,1.1,8),mat(0x1a237e,{metalness:0.4}));
+                    st.position.set(cx-2.5+i*1.7,y+0.55,cz); st.castShadow=true; scene.add(st);
+                    const hmd = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.25,0.35),mat(0x212121,{metalness:0.3}));
+                    hmd.position.set(cx-2.5+i*1.7,y+1.4,cz); scene.add(hmd);
+                }
+            }
+            else if(type === 'math') {
+                // Math models displayed around
+                const colors=[0xff5722,0x4caf50,0x2196f3,0xffeb3b,0x9c27b0];
+                for(let i=0;i<5;i++){
+                    const geo = new THREE.IcosahedronGeometry(0.35);
+                    const mesh = new THREE.Mesh(geo, mat(colors[i]));
+                    mesh.position.set(cx-2+i, y+3, z2-1); scene.add(mesh);
+                }
+                // Group tables
+                for(let i=0;i<4;i++){
+                    const t = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.6,1.5),mat(0x8d6e63));
+                    t.position.set(cx-1.5+(i%2)*3, y+0.3, cz-1+Math.floor(i/2)*2.5); scene.add(t);
+                }
+            }
+            else if(type === 'medical') {
+                // Beds
+                for(let i=0;i<2;i++){
+                    const bed = new THREE.Mesh(new THREE.BoxGeometry(2,0.6,1),mat(0xffffff));
+                    bed.position.set(cx-1.5+i*3,y+0.3,z1+2); bed.castShadow=true; scene.add(bed);
+                    const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.9,0.15,0.9),mat(0xe3f2fd));
+                    mattress.position.set(cx-1.5+i*3,y+0.7,z1+2); scene.add(mattress);
+                }
+                // Desk
+                const d = new THREE.Mesh(new THREE.BoxGeometry(2,0.8,1),mat(0x8d6e63));
+                d.position.set(cx,y+0.4,z2-1.5); scene.add(d);
+                // Medical cross on wall
+                const cross1 = new THREE.Mesh(new THREE.BoxGeometry(0.2,1,0.1),mat(0xf44336));
+                cross1.position.set(cx,y+fh-0.5,z1+0.2); scene.add(cross1);
+                const cross2 = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.2,0.1),mat(0xf44336));
+                cross2.position.set(cx,y+fh-0.5,z1+0.2); scene.add(cross2);
+            }
+            else if(type === 'robotics') {
+                for(let i=0;i<4;i++){
+                    const t = new THREE.Mesh(new THREE.BoxGeometry(2,0.7,1.2),mat(0x37474f));
+                    t.position.set(cx-1.5+(i%2)*3, y+0.35, cz-1+Math.floor(i/2)*2.5); scene.add(t);
+                    // Small robot model
+                    const bot = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,0.3),mat(0xff5722));
+                    bot.position.set(cx-1.5+(i%2)*3, y+0.9, cz-1+Math.floor(i/2)*2.5); scene.add(bot);
+                }
+            }
+            else if(type === 'staff') {
+                // Long table with chairs
+                const t = new THREE.Mesh(new THREE.BoxGeometry(4,0.1,2),mat(0x8d6e63));
+                t.position.set(cx,y+0.75,cz); t.castShadow=true; scene.add(t);
+                for(let i=0;i<8;i++){
+                    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.4,0.8,0.4),mat(0x546e7a));
+                    const a=i/8*Math.PI*2;
+                    ch.position.set(cx+Math.cos(a)*2, y+0.4, cz+Math.sin(a)*1.5);
+                    ch.rotation.y=a+Math.PI; ch.castShadow=true; scene.add(ch);
+                }
+                // Sofa
+                const sofa = new THREE.Mesh(new THREE.BoxGeometry(3,0.8,1),mat(0x5c6bc0));
+                sofa.position.set(cx,y+0.4,z1+2); scene.add(sofa);
+                // Water dispenser
+                const disp = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,1.2,8),mat(0xeceff1));
+                disp.position.set(x2-0.8,y+0.6,z2-1); scene.add(disp);
+            }
+            else if(type === 'office') {
+                // Reception counter
+                const counter = new THREE.Mesh(new THREE.BoxGeometry(5,1.2,1),mat(0x78909c));
+                counter.position.set(cx,y+0.6,z2-2); scene.add(counter);
+                // Computer
+                const mon = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.4,0.05),mat(0x111111));
+                mon.position.set(cx,y+1.4,z2-2.5); scene.add(mon);
+                // Waiting chairs
+                for(let i=0;i<4;i++){
+                    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.8,0.5),mat(0x37474f));
+                    ch.position.set(cx-2+i*1.3, y+0.4, z2-4); scene.add(ch);
+                }
+            }
+            else if(type === 'art') {
+                // Easels
+                for(let i=0;i<6;i++){
+                    const easel = new THREE.Mesh(new THREE.BoxGeometry(0.05,1.5,0.05),mat(0x5d4037));
+                    easel.position.set(x1+1.5+i*1,y+0.75,cz); scene.add(easel);
+                    const canvas = new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.9),new THREE.MeshStandardMaterial({color:0xffffff}));
+                    canvas.position.set(x1+1.5+i*1,y+1,cz-0.1); scene.add(canvas);
+                }
+                // Paint splashes (colored dots on floor)
+                const splashColors=[0xf44336,0xffeb3b,0x4caf50,0x2196f3,0x9c27b0,0xff9800];
+                for(let i=0;i<12;i++){
+                    const s = new THREE.Mesh(new THREE.CircleGeometry(0.15+Math.random()*0.1,8),
+                        new THREE.MeshBasicMaterial({color:splashColors[i%splashColors.length]}));
+                    s.rotation.x=-Math.PI/2;
+                    s.position.set(x1+1+Math.random()*(rw-2),y+0.02,z1+1+Math.random()*(rd-2)); scene.add(s);
+                }
+            }
+            else if(type === 'storage') {
+                // Shelves
+                for(let i=0;i<4;i++){
+                    const s=new THREE.Mesh(new THREE.BoxGeometry(0.5,2.5,3),mat(0x5d4037));
+                    s.position.set(cx-3+i*2,y+1.25,cz); scene.add(s);
+                }
+            }
+            else if(type === 'utility') {
+                // Server racks
+                for(let i=0;i<4;i++){
+                    const r = new THREE.Mesh(new THREE.BoxGeometry(0.8,2.2,1),mat(0x212121,{metalness:0.4}));
+                    r.position.set(x1+1.5+i*1.5,y+1.1,cz); scene.add(r);
+                }
+            }
+            else if(type === 'hall') {
+                // Stage + chairs (handled specifically)
+            }
+        };
+    }
+
+    function buildPrePrimary() {
+        const bX=-50, bZ=25;
+        const bW=30, bD=22;
+        const fh=SCENE_DATA.FLOOR_HEIGHT;
+
+        for(let f=0;f<2;f++){
+            const y=f*fh;
+            // Walls
+            addWall(bX-bW/2, bZ-bD/2, bX+bW/2, bZ-bD/2, y, y+fh, 0xfff8e1);
+            addWall(bX-bW/2, bZ+bD/2, bX+bW/2, bZ+bD/2, y, y+fh, 0xfff8e1);
+            addWall(bX-bW/2, bZ-bD/2, bX-bW/2, bZ+bD/2, y, y+fh, 0xfff8e1);
+            addWall(bX+bW/2, bZ-bD/2, bX+bW/2, bZ+bD/2, y, y+fh, 0xfff8e1);
+            // Floor
+            addFloor(y, bX-bW/2+1, bZ-bD/2+1, bX+bW/2-1, bZ+bD/2-1, 0xffecb3);
+            // Ceiling
+            const cl = new THREE.Mesh(new THREE.PlaneGeometry(bW-2,bD-2),mat(0xffffff));
+            cl.rotation.x=Math.PI/2; cl.position.set(bX,(f+1)*fh-0.02,bZ); scene.add(cl);
+            // Colorful windows
+            const colors=[0xff7043,0xffca28,0x66bb6a,0x42a5f5,0xab47bc];
+            for(let i=0;i<5;i++){
+                addWindow(bX-bW/2+5+i*5, bZ-bD/2-0.2, y+2, 2.5, 2);
+                // Color panel
+                const p = new THREE.Mesh(new THREE.BoxGeometry(3,0.7,0.08),mat(colors[i]));
+                p.position.set(bX-bW/2+5+i*5, y+0.4, bZ-bD/2-0.25); scene.add(p);
+            }
+        }
+        // Roof
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(bW+2,0.5,bD+2),mat(0xef5350));
+        roof.position.set(bX,2*fh+0.25,bZ); roof.castShadow=true; scene.add(roof);
+
+        // Entrance door
+        const doorMat=mat(0x5d4037);
+        const door = new THREE.Mesh(new THREE.BoxGeometry(2,2.5,0.1),doorMat);
+        door.position.set(bX,1.25,bZ+bD/2); scene.add(door);
+        // Remove wall for door (split south wall)
+        // We need to modify walls — add top lintel
+        // (simplified: door visually placed; collision adjusted by removing wall section)
+        // Actually, since addWall creates collision walls at start, let's just not collide by
+        // removing the door section. We'll handle by adding door trigger at entrance.
+
+        // Small stairs
+        for(let i=0;i<3;i++){
+            const s = new THREE.Mesh(new THREE.BoxGeometry(5,0.15,0.8),mat(0xbcaaa4));
+            s.position.set(bX,i*0.15,bZ+bD/2+i*0.8); scene.add(s);
+        }
+
+        // Play area
+        const playArea = new THREE.Mesh(new THREE.PlaneGeometry(bW-5,15),mat(0xa5d6a7));
+        playArea.rotation.x=-Math.PI/2; playArea.position.set(bX,0.02,bZ+20); scene.add(playArea);
+
+        // Slide
+        const slide=new THREE.Mesh(new THREE.BoxGeometry(1,0.1,4),mat(0xe53935));
+        slide.rotation.x=-0.3; slide.position.set(bX-8,1,bZ+22); slide.castShadow=true; scene.add(slide);
+
+        // Swings
+        for(let i=0;i<3;i++){
+            const frame = new THREE.Mesh(new THREE.BoxGeometry(3,2.5,0.1),mat(0x1976d2,{metalness:0.3}));
+            frame.position.set(bX-5+i*4,1.25,bZ+28); scene.add(frame);
+            const seat = new THREE.Mesh(new THREE.BoxGeometry(0.7,0.1,0.4),mat(0x424242));
+            seat.position.set(bX-5+i*4,0.5,bZ+28); scene.add(seat);
+        }
+
+        // Activity Room
+        addRoom('Pre-Primary Activity Room', 'Colorful activity room for Nursery & KG students with educational toys, games, and learning stations.', 'activity', 0,
+            bX-bW/2+2, bZ-bD/2+2, bX-1, bZ-2,
+            (x1,z1,x2,z2,y,fh)=>{
+                const matColors=[0xff5722,0xffeb3b,0x4caf50,0x2196f3,0xe91e63];
+                for(let i=0;i<5;i++){
+                    const m=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.05,1.2),mat(matColors[i]));
+                    m.position.set((x1+x2)/2-2.5+i*1.2,y+0.03,(z1+z2)/2); scene.add(m);
+                }
+                // Ball pit
+                const pit = new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,0.4,16),mat(0x42a5f5));
+                pit.position.set((x1+x2)/2+2,y+0.2,(z1+z2)/2+2); scene.add(pit);
+                for(let i=0;i<20;i++){
+                    const ball=new THREE.Mesh(new THREE.SphereGeometry(0.12,6,6),mat(matColors[i%5]));
+                    ball.position.set((x1+x2)/2+2+(Math.random()-0.5)*1.5,y+0.3+Math.random()*0.2,(z1+z2)/2+2+(Math.random()-0.5)*1.5);
+                    scene.add(ball);
+                }
+            });
+
+        addRoom('Pre-Primary Classroom', 'Bright kindergarten classroom with low-height furniture, alphabet mats, and picture books.', 'class', 0,
+            bX+1, bZ-bD/2+2, bX+bW/2-2, bZ-2,
+            (x1,z1,x2,z2,y,fh)=>{
+                // Small desks
+                for(let i=0;i<6;i++){
+                    const d=new THREE.Mesh(new THREE.BoxGeometry(1,0.5,0.7),mat(0xffcc80));
+                    d.position.set((x1+x2)/2-2+(i%3)*2,y+0.25,(z1+z2)/2-1+Math.floor(i/3)*2); scene.add(d);
+                }
+                // Alphabet chart
+                const chart=new THREE.Mesh(new THREE.PlaneGeometry(2,1.5),mat(0xffecb3));
+                chart.position.set((x1+x2)/2,y+2.5,z1+0.3); scene.add(chart);
+            });
+
+        addRoom('Art & Craft Room (PP)', 'Creative art room with safe child-sized tools, crayons, clay, and craft materials.', 'art', 0,
+            bX-bW/2+2, bZ, bX+bW/2-2, bZ+bD/2-2,
+            (x1,z1,x2,z2,y,fh)=>{
+                for(let i=0;i<4;i++){
+                    const t=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.5,0.8),mat(0xffcc80));
+                    t.position.set((x1+x2)/2-2+(i%2)*3,y+0.25,(z1+z2)/2-2+Math.floor(i/2)*2.5); scene.add(t);
+                }
+            });
+    }
+
+    function buildAuditorium() {
+        const aX=55, aZ=20;
+        const aW=28, aD=35;
+        const aH=10;
+
+        // Auditorium building
+        const aud = new THREE.Mesh(new THREE.BoxGeometry(aW,aH,aD),mat(0xeceff1));
+        aud.position.set(aX,aH/2,aZ); aud.castShadow=true; aud.receiveShadow=true; scene.add(aud);
+        walls.push({minX:aX-aW/2,maxX:aX+aW/2,minZ:aZ-aD/2,maxZ:aZ+aD/2,minY:0,maxY:aH});
+
+        // Stage section higher roof
+        const stageRoof = new THREE.Mesh(new THREE.BoxGeometry(aW-4,3,12),mat(0x78909c));
+        stageRoof.position.set(aX,aH+1.5,aZ-10); stageRoof.castShadow=true; scene.add(stageRoof);
+
+        // Entrance canopy
+        const can = new THREE.Mesh(new THREE.BoxGeometry(14,0.4,6),mat(0x8b0000));
+        can.position.set(aX,4,aZ+aD/2+3); can.castShadow=true; scene.add(can);
+        for(let i=0;i<4;i++){
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.45,4,10),mat(0xffffff));
+            p.position.set(aX-6+i*4,2,aZ+aD/2+3); p.castShadow=true; scene.add(p);
+            walls.push({minX:aX-6+i*4-0.5,maxX:aX-6+i*4+0.5,minZ:aZ+aD/2+2.5,maxZ:aZ+aD/2+3.5,minY:0,maxY:4});
+        }
+
+        // Entrance doors
+        for(let i=0;i<3;i++){
+            const d = new THREE.Mesh(new THREE.BoxGeometry(2,3,0.15),mat(0x4a1c1c));
+            d.position.set(aX-3+i*3,1.5,aZ+aD/2+0.1); scene.add(d);
+        }
+        // Make entrance passable by carving out collision
+        // Remove front wall at door area - we'll do a gap: rebuild front wall sections
+        // Actually since we already added a box collider, let's keep it simple and add an opening
+        // by using floor teleport for now
+
+        // Interior floor
+        addFloor(0, aX-aW/2+1, aZ-aD/2+1, aX+aW/2-1, aZ+aD/2-1, 0xd7ccc8);
+
+        // Stage
+        const stage = new THREE.Mesh(new THREE.BoxGeometry(16,1.2,8),mat(0x5d4037));
+        stage.position.set(aX,0.6,aZ-12); stage.castShadow=true; scene.add(stage);
+        // Curtain
+        const cur = new THREE.Mesh(new THREE.PlaneGeometry(18,8),mat(0x6a1b1a,{side:THREE.DoubleSide}));
+        cur.position.set(aX,5,aZ-8); scene.add(cur);
+        // Seating (sloped)
+        for(let r=0;r<8;r++){
+            for(let c=0;c<10;c++){
+                const seatH = 0.8 + r*0.15;
+                const s = new THREE.Mesh(new THREE.BoxGeometry(0.7,seatH,0.6),mat(0xb71c1c));
+                s.position.set(aX-5+c*1.1, seatH/2, aZ-2+r*1.2); s.castShadow=true; scene.add(s);
+            }
+        }
+
+        addLabel('Auditorium', aX, 6, aZ-aD/2-0.5, 0, 14);
+    }
+
+    function buildCafeteria() {
+        const cX=-50, cZ=-20;
+        const cW=14, cD=12, cH=4;
+
+        const caf = new THREE.Mesh(new THREE.BoxGeometry(cW,cH,cD),mat(0xfff3e0));
+        caf.position.set(cX,cH/2,cZ); caf.castShadow=true; scene.add(caf);
+        walls.push({minX:cX-cW/2,maxX:cX+cW/2,minZ:cZ-cD/2,maxZ:cZ+cD/2,minY:0,maxY:cH});
+
+        // Pyramid roof
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(10,3,4),mat(0xff7043));
+        roof.rotation.y=Math.PI/4; roof.position.set(cX,cH+1.5,cZ); roof.castShadow=true; scene.add(roof);
+
+        // Door
+        const d = new THREE.Mesh(new THREE.BoxGeometry(2,2.5,0.1),mat(0x5d4037));
+        d.position.set(cX,1.25,cZ+cD/2); scene.add(d);
+
+        // Interior
+        addFloor(0, cX-cW/2+1, cZ-cD/2+1, cX+cW/2-1, cZ+cD/2-1, 0xffe0b2);
+
+        // Tables
+        for(let r=0;r<2;r++)for(let c=0;c<3;c++){
+            const t=new THREE.Mesh(new THREE.BoxGeometry(2,0.7,0.8),mat(0x8d6e63));
+            t.position.set(cX-2.5+c*2.5,0.35,cZ-2+r*3); t.castShadow=true; scene.add(t);
+            for(let b=-1;b<=1;b+=2){
+                const bench = new THREE.Mesh(new THREE.BoxGeometry(2,0.4,0.3),mat(0x5d4037));
+                bench.position.set(cX-2.5+c*2.5,0.2,cZ-2+r*3+b*0.7); scene.add(bench);
+            }
+        }
+        // Serving counter
+        const counter = new THREE.Mesh(new THREE.BoxGeometry(6,1.2,1.2),mat(0x90a4ae));
+        counter.position.set(cX,0.6,cZ-cD/2+2); counter.castShadow=true; scene.add(counter);
+
+        addLabel('Cafeteria 🍽', cX, cH+0.5, cZ-cD/2-0.5, 0, 10);
+    }
+
+    function buildSports() {
+        // Football field
+        const field = new THREE.Mesh(new THREE.PlaneGeometry(70,90),mat(0x4caf50,{roughness:0.9}));
+        field.rotation.x=-Math.PI/2; field.position.set(60,0.01,-55); field.receiveShadow=true; scene.add(field);
+        // Lines
+        const lineM = new THREE.MeshBasicMaterial({color:0xffffff});
+        const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.2,70),lineM);
+        cl.rotation.x=-Math.PI/2; cl.position.set(60,0.02,-55); scene.add(cl);
+        // Goals
+        for(let s=-1;s<=1;s+=2){
+            for(let p=-1;p<=1;p+=2){
+                const post=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,2.5,8),mat(0xffffff,{metalness:0.3}));
+                post.position.set(60+p*8,1.25,-55+s*45); scene.add(post);
+            }
+            const cb=new THREE.Mesh(new THREE.BoxGeometry(16,0.08,0.08),mat(0xffffff,{metalness:0.3}));
+            cb.position.set(60,2.5,-55+s*45); scene.add(cb);
+        }
+
+        // Basketball court
+        const bball = new THREE.Mesh(new THREE.PlaneGeometry(18,22),mat(0xff9800,{roughness:0.8}));
+        bball.rotation.x=-Math.PI/2; bball.position.set(-70,0.01,-30); scene.add(bball);
+        for(let s=-1;s<=1;s+=2){
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.15,5,8),mat(0xffffff,{metalness:0.3}));
+            pole.position.set(-70,2.5,-30+s*8); scene.add(pole);
+            const bb = new THREE.Mesh(new THREE.BoxGeometry(1.8,1.1,0.1),mat(0xffffff));
+            bb.position.set(-70,3.5,-30+s*7); scene.add(bb);
+            const rim = new THREE.Mesh(new THREE.TorusGeometry(0.25,0.03,8,16),mat(0xff6f00,{metalness:0.6}));
+            rim.rotation.x=Math.PI/2; rim.position.set(-70,3,-30+s*6.5); scene.add(rim);
+        }
+
+        // Volleyball court
+        const vb = new THREE.Mesh(new THREE.PlaneGeometry(12,20),mat(0x795548));
+        vb.rotation.x=-Math.PI/2; vb.position.set(-70,0.01,-60); scene.add(vb);
+        const net1 = new THREE.Mesh(new THREE.BoxGeometry(0.1,2.5,12.2),mat(0xffffff));
+        net1.position.set(-70,1.25,-60); scene.add(net1);
+
+        // Kho-kho / kabaddi field
+        const kk = new THREE.Mesh(new THREE.PlaneGeometry(25,30),mat(0x8bc34a));
+        kk.rotation.x=-Math.PI/2; kk.position.set(70,0.01,-90); scene.add(kk);
+    }
+
+    function buildParking() {
+        const park = new THREE.Mesh(new THREE.PlaneGeometry(28,30),mat(0x616161));
+        park.rotation.x=-Math.PI/2; park.position.set(40,0.01,85); scene.add(park);
+        for(let i=0;i<8;i++){
+            const l=new THREE.Mesh(new THREE.PlaneGeometry(0.15,4.5),new THREE.MeshBasicMaterial({color:0xffffff}));
+            l.rotation.x=-Math.PI/2; l.position.set(30+i*3,0.02,90); scene.add(l);
+        }
+        // Add a few cars
+        const carColors=[0x1565c0,0xc62828,0x2e7d32,0xffffff,0x212121];
+        for(let i=0;i<3;i++){
+            const car = new THREE.Mesh(new THREE.BoxGeometry(2,0.9,4),mat(carColors[i]));
+            car.position.set(32+i*3.5,0.55,90); car.castShadow=true; scene.add(car);
+            // Car roof
+            const roof = new THREE.Mesh(new THREE.BoxGeometry(1.8,0.6,2.5),mat(carColors[i]));
+            roof.position.set(32+i*3.5,1.2,90); scene.add(roof);
+        }
+    }
+
+    // ================ PHYSICS / MOVEMENT ================
+    function collidesAt(x,z,yBot,yTop) {
+        // Check walls (AABB)
+        for(const w of walls) {
+            if (x > w.minX - SCENE_DATA.PLAYER_RADIUS && x < w.maxX + SCENE_DATA.PLAYER_RADIUS &&
+                z > w.minZ - SCENE_DATA.PLAYER_RADIUS && z < w.maxZ + SCENE_DATA.PLAYER_RADIUS &&
+                yTop > w.minY && yBot < w.maxY) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function getFloorAt(x,z) {
+        // Find highest walkable floor below player
+        let bestY = -999;
+        for(const f of floorPlanes){
+            if(x>=f.minX && x<=f.maxX && z>=f.minZ && z<=f.maxZ){
+                if(f.y > bestY - 0.1) {
+                    // Check for stairs on top of this floor
+                    let onStair = false;
+                    for(const st of stairs){
+                        if(x>=st.minX && x<=st.maxX && z>=st.minZ && z<=st.maxZ){
+                            // Interpolate height along stair
+                            const t = (z - (st.z - (st.topY-st.baseY)/SCENE_DATA.FLOOR_HEIGHT*5.6/2)) / 5.6;
+                            // simpler: if near stairs and at base, slope up
+                            const progress = Math.max(0,Math.min(1,(st.z+2.8 - z)/5.6));
+                            const stairY = st.baseY + progress * (st.topY - st.baseY);
+                            if(stairY > bestY) { bestY = stairY; onStair = true; }
+                        }
+                    }
+                    if(!onStair && f.y > bestY) bestY = f.y;
+                }
+            }
+        }
+        return bestY;
+    }
+
+    function moveWithCollision(newX,newZ,yBot,yTop){
+        // Try X
+        if(!collidesAt(newX, playerPos.z, yBot, yTop)) {
+            playerPos.x = newX;
+        }
+        // Try Z
+        if(!collidesAt(playerPos.x, newZ, yBot, yTop)) {
+            playerPos.z = newZ;
+        }
+    }
+
+    function checkRoomEntry(){
+        let inRoom = null;
+        for(const r of roomZones){
+            const fy = r.floor * SCENE_DATA.FLOOR_HEIGHT;
+            if(playerPos.x>=r.x-r.w/2 && playerPos.x<=r.x+r.w/2 &&
+               playerPos.z>=r.z-r.d/2 && playerPos.z<=r.z+r.d/2 &&
+               Math.abs(playerPos.y - (fy+SCENE_DATA.PLAYER_HEIGHT)) < 1.5){
+                inRoom = r; break;
+            }
+        }
+
+        // Check door zones
+        nearDoor = null;
+        for(const d of doorZones){
+            if(playerPos.x>=d.x-d.w/2 && playerPos.x<=d.x+d.w/2 &&
+               playerPos.z>=d.z-d.d/2 && playerPos.z<=d.z+d.d/2 &&
+               Math.abs(playerPos.y - SCENE_DATA.PLAYER_HEIGHT) < 2){
+                nearDoor = d;
+                break;
+            }
+        }
+
+        document.getElementById('enter-prompt').style.display = nearDoor && !inRoom ? 'block' : 'none';
+
+        if(inRoom !== currentRoom){
+            currentRoom = inRoom;
+            if(inRoom){
+                document.getElementById('loc-text').textContent = inRoom.name;
+                document.getElementById('room-name').textContent = inRoom.name;
+                document.getElementById('room-desc').textContent = inRoom.desc;
+                document.getElementById('room-info-panel').style.display = 'block';
+                clearTimeout(window._rt);
+                window._rt = setTimeout(()=>document.getElementById('room-info-panel').style.display='none',6000);
+            } else {
+                document.getElementById('loc-text').textContent = 'Campus / Corridor';
+            }
+        }
+    }
+
+    function enterDoor(door) {
+        // Teleport into room
+        playerPos.x = door.targetPos.x;
+        playerPos.z = door.targetPos.z;
+        playerPos.y = door.targetPos.y;
+        vel.set(0,0,0);
+    }
+
+    function updateCurrentFloor(){
+        const y = playerPos.y - SCENE_DATA.PLAYER_HEIGHT;
+        let newFloor = 0;
+        if(y < -2) newFloor = -1;
+        else if(y > 2 && y < 6) newFloor = 1;
+        else if(y >= 6) newFloor = 2;
+        if(newFloor !== currentFloor){
+            currentFloor = newFloor;
+            updateFloorButtons();
+        }
+    }
+
+    function drawMinimap(){
+        const c=document.getElementById('minimap-canvas');
+        const ctx=c.getContext('2d');
+        const s=180, sc=0.5;
+        ctx.fillStyle='#7cb342'; ctx.fillRect(0,0,s,s);
+
+        // Draw building footprints
+        ctx.fillStyle='#f5f5dc';
+        ctx.fillRect(s/2-28*sc, s/2-18*sc-5*sc, 56*sc, 36*sc);
+        ctx.fillStyle='#fff8e1';
+        ctx.fillRect(s/2-65*sc, s/2+14*sc, 30*sc, 22*sc);
+        ctx.fillStyle='#eceff1';
+        ctx.fillRect(s/2+41*sc, s/2+3*sc, 28*sc, 35*sc);
+        ctx.fillStyle='#fff3e0';
+        ctx.fillRect(s/2-57*sc, s/2-26*sc, 14*sc, 12*sc);
+        ctx.fillStyle='#4caf50';
+        ctx.fillRect(s/2+25*sc, s/2-72*sc, 70*sc, 90*sc);
+        ctx.fillStyle='#616161';
+        ctx.fillRect(s/2+26*sc, s/2+65*sc, 28*sc, 30*sc);
+
+        // Player
+        const px=s/2+playerPos.x*sc, pz=s/2 - playerPos.z*sc + 40*sc;
+        ctx.fillStyle='#ff0000'; ctx.beginPath(); ctx.arc(px,pz,3,0,Math.PI*2); ctx.fill();
+        // Facing
+        const fx = Math.sin(yaw), fz=-Math.cos(yaw);
+        ctx.strokeStyle='#ff0000'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(px,pz); ctx.lineTo(px+fx*8, pz+fz*8); ctx.stroke();
+    }
+
+    function animate(){
+        requestAnimationFrame(animate);
+        const t=performance.now();
+        const dt=Math.min((t-lastT)/1000,0.05);
+        lastT=t;
+
+        if(started && document.pointerLockElement){
+            // Movement
+            const speed = keys['ShiftLeft']||keys['ShiftRight'] ? SCENE_DATA.RUN_SPEED : SCENE_DATA.WALK_SPEED;
+            const fwd = (keys['KeyW']||keys['ArrowUp']?1:0)-(keys['KeyS']||keys['ArrowDown']?1:0);
+            const str = (keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0);
+
+            const fx = Math.sin(yaw), fz = -Math.cos(yaw);
+            const rx = Math.cos(yaw), rz = Math.sin(yaw);
+
+            let dx = (fx*fwd + rx*str) * speed * dt;
+            let dz = (fz*fwd + rz*str) * speed * dt;
+
+            // Gravity
+            vel.y -= SCENE_DATA.GRAVITY * dt;
+
+            const newX = playerPos.x + dx;
+            const newZ = playerPos.z + dz;
+            const yBot = playerPos.y - SCENE_DATA.PLAYER_HEIGHT;
+            const yTop = playerPos.y + 0.2;
+
+            moveWithCollision(newX, newZ, yBot, yTop);
+            playerPos.y += vel.y * dt;
+
+            // Floor snap
+            const floorY = getFloorAt(playerPos.x, playerPos.z);
+            if(playerPos.y - SCENE_DATA.PLAYER_HEIGHT < floorY + 0.01){
+                playerPos.y = floorY + SCENE_DATA.PLAYER_HEIGHT;
+                vel.y = 0;
+                canJump = true;
+            }
+
+            // Jump
+            if(keys['Space'] && canJump){
+                vel.y = SCENE_DATA.JUMP_VEL;
+                canJump=false;
+            }
+
+            // Fall back to ground if below world
+            if(playerPos.y < -10){
+                playerPos.set(0,SCENE_DATA.PLAYER_HEIGHT,95);
+                vel.set(0,0,0);
+            }
+
+            checkRoomEntry();
+            updateCurrentFloor();
+        }
+
+        // Camera update
+        camera.position.copy(playerPos);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = yaw;
+        camera.rotation.x = pitch;
+
+        drawMinimap();
+        renderer.render(scene,camera);
+    }
+
+    init();
+    </script>
+</body>
+</html>
