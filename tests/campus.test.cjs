@@ -10,7 +10,7 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 // Exercise the actual scene-building and control code without requiring a GPU.
 // The vendored Three.js classes are real; only the DOM and renderer are mocked.
-function createCampus({ loadThree = true } = {}) {
+function createCampus({ loadThree = true, touch = false, instancing = true } = {}) {
   const labels = [];
   const scripts = [];
   let frame;
@@ -26,6 +26,7 @@ function createCampus({ loadThree = true } = {}) {
       this.dataset = {};
       this.children = [];
       this.listeners = {};
+      this.attributes = {};
       const classes = new Set();
       this.classList = {
         contains: name => classes.has(name),
@@ -38,6 +39,10 @@ function createCampus({ loadThree = true } = {}) {
       };
     }
     appendChild(child) { this.children.push(child); return child; }
+    setAttribute(name, value) { this.attributes[name] = value; }
+    getAttribute(name) { return this.attributes[name]; }
+    getBoundingClientRect() { return { left: 0, top: 0, width: 120, height: 120 }; }
+    setPointerCapture() {}
     addEventListener(type, listener) { (this.listeners[type] ||= []).push(listener); }
     dispatch(type, event = {}) {
       for (const listener of this.listeners[type] || []) listener.call(this, event);
@@ -52,7 +57,7 @@ function createCampus({ loadThree = true } = {}) {
   }
 
   const elements = Object.fromEntries(
-    ['err', 'load', 'go', 'cv', 'loc', 'rn', 'rd', 'ri', 'mmc'].map(id => [id, new Element()])
+    ['err', 'load', 'go', 'cv', 'loc', 'rn', 'rd', 'ri', 'mmc', 'discovered', 'progress', 'room-kicker', 'lockhint', 'stick', 'knob', 'touch-run', 'touch-jump'].map(id => [id, new Element()])
   );
   elements.err.style.display = 'none';
   const buttons = [2, 1, 0, -1].map(floor => {
@@ -69,7 +74,10 @@ function createCampus({ loadThree = true } = {}) {
   document.head = { appendChild: element => scripts.push(element) };
 
   class Renderer {
-    constructor() { this.domElement = new Element(); this.shadowMap = {}; }
+    constructor() {
+      this.domElement = new Element();this.shadowMap = {};
+      this.capabilities = { isWebGL2: instancing };this.extensions = { get: () => null };
+    }
     setPixelRatio() {}
     setSize() {}
     setClearColor() {}
@@ -83,6 +91,7 @@ function createCampus({ loadThree = true } = {}) {
     innerWidth: 1024,
     innerHeight: 768,
     devicePixelRatio: 1,
+    matchMedia: () => ({ matches: touch }),
     addEventListener() {},
     requestAnimationFrame: callback => { frame = callback; },
     setTimeout: () => 1,
@@ -96,6 +105,7 @@ function createCampus({ loadThree = true } = {}) {
     context, document, elements, buttons, labels, scripts,
     get scene() { return scene; },
     get camera() { return camera; },
+    get player() { return scene?.getObjectByName('player-avatar'); },
     get renderCount() { return renderCount; },
     step(milliseconds = 16) {
       assert.ok(frame, 'an animation frame should be scheduled');
@@ -120,12 +130,21 @@ test('the entire campus builds, including correctly placed room ceilings', () =>
     assert.ok(campus.labels.includes(label), `${label} should be built`);
   }
 
-  const planeAt = (x, y, z) => campus.scene.children.find(object =>
-    object.geometry?.type === 'PlaneGeometry' &&
-    Math.abs(object.position.x - x) < 1e-6 &&
-    Math.abs(object.position.y - y) < 1e-6 &&
-    Math.abs(object.position.z - z) < 1e-6
-  );
+  const planeAt = (x, y, z) => {
+    for (const object of campus.scene.children) {
+      if (object.geometry?.type !== 'PlaneGeometry') continue;
+      if (!object.isInstancedMesh) {
+        if (object.position.distanceTo(new three.Vector3(x, y, z)) < 1e-5) return object;
+        continue;
+      }
+      const matrix = new three.Matrix4(), position = new three.Vector3(), rotation = new three.Quaternion(), scale = new three.Vector3();
+      for (let i = 0; i < object.count; i++) {
+        object.getMatrixAt(i, matrix);matrix.decompose(position, rotation, scale);
+        if (position.distanceTo(new three.Vector3(x, y, z)) < 1e-5) return { rotation: new three.Euler().setFromQuaternion(rotation) };
+      }
+    }
+    return null;
+  };
   for (const [x, y, z] of [[-19, -0.03, -1], [-19, 3.97, -3.5], [-19, 7.97, -3.5]]) {
     const ceiling = planeAt(x, y, z);
     assert.ok(ceiling, `room ceiling should be at ${x}, ${y}, ${z}`);
@@ -136,43 +155,81 @@ test('the entire campus builds, including correctly placed room ceilings', () =>
   closeTo(plaza.rotation.x, -Math.PI / 2);
 });
 
-test('starting locks the pointer and movement follows the camera', () => {
+test('stairs have matching openings in floors and ceilings', () => {
+  const campus = createCampus();
+  const floor = campus.scene.children.find(item => item.geometry?.type === 'ShapeGeometry' && Math.abs(item.position.y - 4.01) < 1e-6);
+  const ceiling = campus.scene.children.find(item => item.geometry?.type === 'ShapeGeometry' && Math.abs(item.position.y - 3.98) < 1e-6);
+  assert.ok(floor && ceiling, 'the first-floor slab and ceiling should have cutouts');
+  campus.scene.updateMatrixWorld(true);
+  const hit = (mesh, x, z, y, dy) => new three.Raycaster(new three.Vector3(x, y, z), new three.Vector3(0, dy, 0)).intersectObject(mesh).length;
+  assert.equal(hit(floor, 6, 11, 4.2, -1), 0, 'stairs should not be covered by the floor');
+  assert.equal(hit(ceiling, 6, 11, 3.8, 1), 0, 'stairs should not be covered by the ceiling');
+  assert.ok(hit(floor, 0, 15, 4.2, -1) > 0, 'the rest of the floor remains solid');
+  assert.ok(hit(ceiling, 0, 15, 3.8, 1) > 0, 'the rest of the ceiling remains solid');
+});
+
+test('static geometry is batched where available, with a WebGL1 fallback', () => {
+  const batched = createCampus();
+  let instances = 0;
+  batched.scene.traverse(item => { if (item.isInstancedMesh) instances += item.count; });
+  assert.ok(instances > 500, `expected many batched boxes, got ${instances}`);
+  const fallback = createCampus({ instancing: false });
+  assert.equal(fallback.elements.err.style.display, 'none', fallback.elements.err.textContent);
+  assert.ok(fallback.renderCount > 0);
+  fallback.scene.traverse(item => assert.notEqual(item.isInstancedMesh, true));
+});
+
+test('the student avatar and follow camera are visible from the start', () => {
+  const campus = createCampus();
+  assert.ok(campus.player, 'the scene should contain a student avatar');
+  assert.ok(campus.player.getObjectByName('backpack'));
+  assert.ok(campus.player.getObjectByName('head'));
+  assert.equal(campus.player.visible, true);
+  closeTo(campus.player.position.y, 0);
+  const target = campus.player.position.clone().add(new three.Vector3(0, 1.22, 0));
+  assert.ok(campus.camera.position.distanceTo(target) > 5, 'camera should follow from behind');
+  const direction = campus.camera.getWorldDirection(new three.Vector3());
+  assert.ok(direction.dot(target.sub(campus.camera.position).normalize()) > 0.999, 'camera should look at the player');
+  assert.equal(campus.elements.discovered.textContent, '0 / 41');
+});
+
+test('mouse orbit, camera-relative movement, animation and jumping work', () => {
   const campus = createCampus();
   campus.context.begin();
   assert.equal(campus.elements.go.style.display, 'none');
   assert.equal(campus.document.pointerLockElement, campus.elements.cv.children[0]);
 
-  // Some browsers emit a large cursor-warp event before pointerlockchange.
+  const originalCamera = campus.camera.position.clone();
+  campus.document.dispatch('mousemove', { movementX: -500, movementY: -350 });
+  campus.document.dispatch('pointerlockchange');
   campus.document.dispatch('mousemove', { movementX: -500, movementY: -350 });
   campus.step();
-  closeTo(campus.camera.rotation.x, 0);
-  closeTo(campus.camera.rotation.y, 0);
-  campus.document.dispatch('pointerlockchange');
+  assert.ok(campus.camera.position.distanceTo(originalCamera) < 1e-6, 'cursor warp must not turn the camera');
   campus.document.dispatch('mousemove', { movementX: 200, movementY: 0 });
   campus.step();
-  const forward = campus.camera.getWorldDirection(new three.Vector3());
-  const beforeForward = campus.camera.position.clone();
+  const forward = campus.camera.getWorldDirection(new three.Vector3()).setY(0).normalize();
+  const beforeForward = campus.player.position.clone();
   campus.document.dispatch('keydown', { code: 'KeyW' });
   for (let i = 0; i < 30; i++) campus.step();
   campus.document.dispatch('keyup', { code: 'KeyW' });
-  const deltaForward = campus.camera.position.clone().sub(beforeForward);
+  const deltaForward = campus.player.position.clone().sub(beforeForward);
   assert.ok(deltaForward.x * forward.x + deltaForward.z * forward.z > 2, 'W should move in the viewing direction');
   closeTo(deltaForward.x * -forward.z + deltaForward.z * forward.x, 0);
+  assert.ok(Math.abs(campus.player.getObjectByName('left-leg').rotation.x) > 0.05, 'legs should animate while walking');
 
-  const beforeRight = campus.camera.position.clone();
+  const beforeRight = campus.player.position.clone();
   campus.document.dispatch('keydown', { code: 'KeyD' });
   for (let i = 0; i < 30; i++) campus.step();
   campus.document.dispatch('keyup', { code: 'KeyD' });
-  const deltaRight = campus.camera.position.clone().sub(beforeRight);
+  const deltaRight = campus.player.position.clone().sub(beforeRight);
   assert.ok(deltaRight.x * -forward.z + deltaRight.z * forward.x > 2, 'D should move to the camera\'s right');
   closeTo(deltaRight.x * forward.x + deltaRight.z * forward.z, 0);
 
-  const groundHeight = campus.camera.position.y;
+  const groundHeight = campus.player.position.y;
   campus.document.dispatch('keydown', { code: 'Space' });
-  campus.step();
-  campus.step();
+  campus.step();campus.step();
   campus.document.dispatch('keyup', { code: 'Space' });
-  assert.ok(campus.camera.position.y > groundHeight + 0.1, 'Space should jump');
+  assert.ok(campus.player.position.y > groundHeight + 0.1, 'Space should jump');
 
   campus.document.pointerLockElement = null;
   campus.document.dispatch('pointerlockchange');
@@ -180,56 +237,191 @@ test('starting locks the pointer and movement follows the camera', () => {
   assert.equal(campus.document.pointerLockElement, campus.elements.cv.children[0], 'clicking the canvas should reacquire pointer lock');
 });
 
-test('each floor selector keeps the player on the selected floor', () => {
-  const campus = createCampus();
-  campus.context.begin();
-  for (const floor of [-1, 0, 1, 2, -1]) {
-    const button = campus.buttons.find(item => +item.dataset.f === floor);
-    button.dispatch('click');
-    campus.step();
-    campus.step();
-    closeTo(campus.camera.position.y, floor * 4 + 1.7);
-    assert.deepEqual(campus.buttons.filter(item => item.classList.contains('on')).map(item => +item.dataset.f), [floor]);
-  }
+test('camera zoom is bounded and holding jump does not auto-bounce', () => {
+  const campus = createCampus();campus.context.begin();campus.step();
+  const canvas = campus.elements.cv.children[0];let prevented = false;
+  canvas.dispatch('wheel', { deltaY: -10000, preventDefault() { prevented = true; } });campus.step();
+  let target = campus.player.position.clone().add(new three.Vector3(0, 1.22, 0));
+  closeTo(campus.camera.position.distanceTo(target), 2.5);
+  assert.equal(prevented, true);
+  canvas.dispatch('wheel', { deltaY: 10000, preventDefault() {} });
+  for (let i = 0; i < 90; i++) campus.step();
+  target = campus.player.position.clone().add(new three.Vector3(0, 1.22, 0));
+  assert.ok(campus.camera.position.distanceTo(target) <= 10.01);
+  assert.ok(campus.camera.position.distanceTo(target) > 9.9);
+  campus.document.dispatch('keydown', { code: 'Space' });
+  for (let i = 0; i < 200; i++) campus.step();
+  closeTo(campus.player.position.y, 0);
 });
 
-test('players can walk into rooms on each above-ground floor', () => {
-  const campus = createCampus();
-  campus.context.begin();
+test('diagonal movement is normalized and reset returns to the plaza', () => {
+  const campus = createCampus();campus.context.begin();
+  function walk(keys) {
+    const start = campus.player.position.clone();
+    for (const code of keys) campus.document.dispatch('keydown', { code });
+    for (let i = 0; i < 30; i++) campus.step();
+    for (const code of keys) campus.document.dispatch('keyup', { code });
+    return campus.player.position.distanceTo(start);
+  }
+  const straight = walk(['KeyW']);
+  campus.document.dispatch('keydown', { code: 'KeyR' });
+  closeTo(campus.player.position.x, 0);closeTo(campus.player.position.z, 70);
+  const diagonal = walk(['KeyW', 'KeyD']);
+  closeTo(diagonal, straight);
+});
+
+test('each floor selector keeps the player and camera on the selected floor', () => {
+  const campus = createCampus();campus.context.begin();
+  campus.document.dispatch('pointerlockchange');
+  campus.document.dispatch('mousemove', { movementX: 1, movementY: 0 }); // discard cursor warp
+  campus.document.dispatch('mousemove', { movementX: 0, movementY: 250 }); // look down toward the ceiling
+  for (const floor of [-1, 0, 1, 2, -1]) {
+    const button = campus.buttons.find(item => +item.dataset.f === floor);
+    button.dispatch('click');campus.step();campus.step();
+    closeTo(campus.player.position.y, floor * 4);
+    assert.ok(campus.camera.position.y < floor * 4 + 4, 'camera should not clip through the ceiling');
+    assert.deepEqual(campus.buttons.filter(item => item.classList.contains('on')).map(item => +item.dataset.f), [floor]);
+    assert.equal(button.getAttribute('aria-pressed'), 'true');
+  }
+  campus.document.dispatch('keydown', { code: 'Digit2' });
+  closeTo(campus.player.position.y, 8);
+});
+
+test('players can discover rooms on each above-ground floor', () => {
+  const campus = createCampus();campus.context.begin();
   const walk = (key, frames) => {
     campus.document.dispatch('keydown', { code: key });
     for (let i = 0; i < frames; i++) campus.step();
     campus.document.dispatch('keyup', { code: key });
   };
   for (const [floor, room] of [[0, 'KG-A'], [1, 'Class V-A'], [2, 'Class XI-Sci']]) {
-    campus.buttons.find(item => +item.dataset.f === floor).dispatch('click');
-    campus.step();
-    walk('KeyW', 44);
-    walk('KeyA', 150);
-    assert.equal(campus.elements.loc.textContent, room, `floor ${floor} at ${campus.camera.position.toArray()}`);
+    campus.buttons.find(item => +item.dataset.f === floor).dispatch('click');campus.step();
+    walk('KeyW', 44);walk('KeyA', 150);
+    assert.equal(campus.elements.loc.textContent, room, `floor ${floor} at ${campus.player.position.toArray()}`);
     assert.equal(campus.elements.rn.textContent, room);
     assert.equal(campus.elements.ri.style.display, 'block');
-    closeTo(campus.camera.position.y, floor * 4 + 1.7);
+    closeTo(campus.player.position.y, floor * 4);
   }
+  assert.equal(campus.elements.discovered.textContent, '3 / 41');
+  walk('KeyD', 150);walk('KeyA', 150);
+  assert.equal(campus.elements.discovered.textContent, '3 / 41', 'revisiting does not double-count');
+});
+
+test('the camera stays inside the room when a wall blocks its view', () => {
+  const campus = createCampus();campus.context.begin();
+  const walk = (key, frames) => {
+    campus.document.dispatch('keydown', { code: key });
+    for (let i = 0; i < frames; i++) campus.step();
+    campus.document.dispatch('keyup', { code: key });
+  };
+  campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
+  walk('KeyW', 44);walk('KeyA', 150);walk('KeyW', 24);walk('KeyD', 15);
+  assert.equal(campus.elements.loc.textContent, 'KG-A');
+  campus.document.dispatch('pointerlockchange');
+  campus.document.dispatch('mousemove', { movementX: 1, movementY: 0 });
+  campus.document.dispatch('mousemove', { movementX: -Math.PI / (2 * .0025), movementY: 0 });
+  for (let i = 0; i < 10; i++) campus.step();
+  assert.ok(campus.camera.position.x < -10.1, `camera crossed room wall at x=${campus.camera.position.x}`);
+  assert.equal(campus.player.visible, true);
+  assert.ok(campus.player.getObjectByName('shirt').material.opacity < 0.8, 'avatar should fade near the camera');
+  const staticBatch = campus.scene.children.find(item => item.isInstancedMesh);
+  assert.equal(staticBatch.material.opacity, 1, 'fading the avatar must not fade campus materials');
+});
+
+test('the fountain blocks movement but the main entrance is accessible around it', () => {
+  const campus = createCampus();campus.context.begin();
+  const walk = (key, frames) => {
+    campus.document.dispatch('keydown', { code: key });
+    for (let i = 0; i < frames; i++) campus.step();
+    campus.document.dispatch('keyup', { code: key });
+  };
+  walk('KeyW', 140);
+  assert.ok(campus.player.position.z > 64, 'the fountain should be solid');
+  walk('KeyD', 60);walk('KeyW', 430);walk('KeyA', 60);walk('KeyW', 100);
+  assert.ok(campus.player.position.z < 24, `should enter the main building, at ${campus.player.position.toArray()}`);
+  assert.equal(campus.elements.loc.textContent, 'Main Building');
+});
+
+test('the main stairs follow the visible steps up to the first floor', () => {
+  const campus = createCampus();campus.context.begin();
+  const walk = (key, frames) => {
+    campus.document.dispatch('keydown', { code: key });
+    for (let i = 0; i < frames; i++) campus.step();
+    campus.document.dispatch('keyup', { code: key });
+  };
+  campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
+  walk('KeyW', 77);walk('KeyD', 75);walk('KeyS', 30);
+  const target = campus.player.position.clone().add(new three.Vector3(0, 1.22, 0));
+  assert.ok(campus.camera.position.y > target.y + 2, 'camera should raise above the steps');
+  assert.ok(campus.camera.position.distanceTo(target) > 2, 'camera should retain a third-person view');
+  assert.equal(campus.player.visible, true, 'the avatar remains visible on the stairs');
+  walk('KeyS', 30);
+  assert.ok(campus.player.position.y > 3.5, `should reach the first floor, at ${campus.player.position.toArray()}`);
+  assert.equal(campus.buttons.find(item => +item.dataset.f === 1).classList.contains('on'), true);
+  walk('KeyW', 65);
+  assert.ok(campus.player.position.y < 0.5, `should descend to ground, at ${campus.player.position.toArray()}`);
+});
+
+test('the second flight connects the first and second floors', () => {
+  const campus = createCampus();campus.context.begin();
+  const walk = (key, frames) => {
+    campus.document.dispatch('keydown', { code: key });
+    for (let i = 0; i < frames; i++) campus.step();
+    campus.document.dispatch('keyup', { code: key });
+  };
+  campus.buttons.find(item => +item.dataset.f === 1).dispatch('click');
+  walk('KeyW', 77);walk('KeyD', 75);walk('KeyS', 60);
+  assert.ok(campus.player.position.y > 7.5, `should reach the second floor, at ${campus.player.position.toArray()}`);
+  walk('KeyW', 65);
+  assert.ok(Math.abs(campus.player.position.y - 4) < 0.5, `should descend to the first floor, at ${campus.player.position.toArray()}`);
+});
+
+test('the basement stairs work in both directions', () => {
+  const campus = createCampus();campus.context.begin();
+  const walk = (key, frames) => {
+    campus.document.dispatch('keydown', { code: key });
+    for (let i = 0; i < frames; i++) campus.step();
+    campus.document.dispatch('keyup', { code: key });
+  };
+  campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
+  walk('KeyW', 25);walk('KeyA', 75);walk('KeyS', 55);
+  assert.ok(campus.player.position.y < -3.5, `should descend to the basement, at ${campus.player.position.toArray()}`);
+  walk('KeyW', 55);
+  assert.ok(campus.player.position.y > -0.5, `should return to ground, at ${campus.player.position.toArray()}`);
 });
 
 test('players can enter the basement storage room', () => {
-  const campus = createCampus();
-  campus.context.begin();
-  campus.buttons.find(item => +item.dataset.f === -1).dispatch('click');
-  campus.step();
+  const campus = createCampus();campus.context.begin();
+  campus.buttons.find(item => +item.dataset.f === -1).dispatch('click');campus.step();
   assert.equal(campus.elements.loc.textContent, 'Multipurpose Hall');
   const walk = (key, frames) => {
     campus.document.dispatch('keydown', { code: key });
     for (let i = 0; i < frames; i++) campus.step();
     campus.document.dispatch('keyup', { code: key });
   };
-  walk('KeyW', 87);
-  walk('KeyA', 112);
-  walk('KeyW', 113);
-  walk('KeyA', 35);
-  assert.equal(campus.elements.loc.textContent, 'Storage', `at ${campus.camera.position.toArray()}`);
-  closeTo(campus.camera.position.y, -4 + 1.7);
+  walk('KeyW', 87);walk('KeyA', 112);walk('KeyW', 113);walk('KeyA', 35);
+  assert.equal(campus.elements.loc.textContent, 'Storage', `at ${campus.player.position.toArray()}`);
+  closeTo(campus.player.position.y, -4);
+  assert.equal(campus.elements.discovered.textContent, '2 / 41');
+});
+
+test('touch joystick, drag-to-look and jump work without pointer lock', () => {
+  const campus = createCampus({ touch: true });campus.context.begin();
+  assert.equal(campus.document.pointerLockElement, null);
+  const stick = campus.elements.stick;
+  stick.dispatch('pointerdown', { pointerId: 1, clientX: 60, clientY: 20 });
+  for (let i = 0; i < 30; i++) campus.step();
+  stick.dispatch('pointerup', { pointerId: 1 });
+  assert.ok(campus.player.position.z < 68, 'virtual stick should move forward');
+  const before = campus.camera.getWorldDirection(new three.Vector3());
+  const canvas = campus.elements.cv.children[0];
+  canvas.dispatch('pointerdown', { pointerType: 'touch', pointerId: 2, clientX: 200, clientY: 200 });
+  canvas.dispatch('pointermove', { pointerId: 2, clientX: 280, clientY: 200 });
+  canvas.dispatch('pointerup', { pointerId: 2 });campus.step();
+  const after = campus.camera.getWorldDirection(new three.Vector3());
+  assert.ok(after.x > before.x + 0.1, 'dragging should orbit the camera');
+  campus.elements['touch-jump'].dispatch('pointerdown', {});campus.step();campus.step();
+  assert.ok(campus.player.position.y > 0.1, 'touch jump should lift the player');
 });
 
 test('a failed local library load can start from the CDN', () => {
