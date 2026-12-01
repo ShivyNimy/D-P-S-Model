@@ -71,6 +71,13 @@ Then open http://localhost:8080 in your browser.
 ### Option 2: Direct Open
 Open `index.html` directly in any modern web browser (Chrome, Firefox, Edge recommended).
 
+### Regression Tests
+With Node.js 18 or later installed, run:
+```bash
+node --test tests/campus.test.cjs
+```
+The tests use the bundled Three.js library with a mocked renderer and DOM, so no additional packages or GPU are required.
+
 ## 📐 Technical Details
 - **Engine**: Three.js r128 (WebGL)
 - **Architecture**: First-person controller with AABB collision detection
