@@ -5,53 +5,63 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>DPS Firozabad — 3D Campus</title>
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Segoe UI',Arial,sans-serif}
-#cv{position:fixed;top:0;left:0;width:100%;height:100%;z-index:1}
-#load{position:fixed;inset:0;background:linear-gradient(135deg,#0d47a1,#b71c1c);display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:999;color:#fff;transition:opacity .6s}
-#load h1{font-size:2.4em;color:#FFD700;text-shadow:2px 2px 6px rgba(0,0,0,.5)}
-#load p{margin-top:10px;font-size:1em;opacity:.8}
-.ldr{width:40px;height:40px;border:4px solid rgba(255,255,255,.2);border-top-color:#FFD700;border-radius:50%;animation:sp 1s infinite linear;margin-top:20px}
-@keyframes sp{to{transform:rotate(360deg)}}
-#go{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:998;display:flex;justify-content:center;align-items:center;cursor:pointer}
-#gb{background:linear-gradient(135deg,#0d47a1,#b71c1c);padding:30px 40px;border-radius:16px;text-align:center;color:#fff;border:3px solid #FFD700;max-width:480px}
-#gb h1{color:#FFD700;font-size:1.8em;margin-bottom:5px}
-#gb p{margin:8px 0;line-height:1.5;font-size:.9em}
-.k{display:inline-block;background:#333;padding:2px 8px;border-radius:4px;margin:1px 2px;font-family:monospace;border:1px solid #555;font-size:.85em}
-#gb .goh{margin-top:15px;color:#FFD700;animation:pu 1.5s infinite}
-@keyframes pu{0%,100%{opacity:1}50%{opacity:.5}}
-#hud{position:fixed;top:10px;left:10px;z-index:100;background:rgba(0,0,0,.7);color:#fff;padding:10px 15px;border-radius:8px;max-width:280px;border-left:4px solid #FFD700;font-size:.9em}
-#hud h3{color:#FFD700;font-size:1.05em;margin-bottom:3px}
-#ri{position:fixed;top:10px;right:10px;z-index:100;background:rgba(13,71,161,.88);color:#fff;padding:12px 15px;border-radius:8px;max-width:280px;display:none;border-left:4px solid #FFD700;font-size:.85em}
-#ri h3{color:#FFD700;margin-bottom:4px}
-#ct{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:100;background:rgba(0,0,0,.7);color:#fff;padding:7px 15px;border-radius:20px;font-size:.75em;white-space:nowrap}
-#ct b{color:#FFD700}
-#fp{position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:100;display:flex;flex-direction:column;gap:4px}
-.fb{background:rgba(0,0,0,.7);color:#fff;border:2px solid #FFD700;width:44px;height:44px;border-radius:8px;cursor:pointer;font-weight:700;font-family:inherit;font-size:.85em}
-.fb.on{background:#FFD700;color:#000}
-#mm{position:fixed;bottom:8px;right:8px;width:140px;height:140px;background:rgba(0,0,0,.6);border:3px solid #FFD700;border-radius:8px;z-index:100}
-#mmc{width:100%;height:100%;display:block}
-#xh{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:3px;height:3px;background:rgba(255,255,255,.5);border-radius:50%;z-index:100;pointer-events:none}
-#err{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#b71c1c;color:#fff;padding:20px 30px;border-radius:10px;z-index:2000;display:none;max-width:500px;font-family:monospace;font-size:.9em;white-space:pre-wrap}
+:root{--ink:#102721;--cream:#f7f4e9;--gold:#ecd17b;--line:rgba(255,255,255,.16);--glass:rgba(12,31,27,.86)}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#afcfdd;color:#fff;font-family:Inter,"Segoe UI",Arial,sans-serif}
+button{font:inherit}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#cv{position:fixed;inset:0;z-index:1}#cv canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:fixed;inset:0;background:#102a24;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:999;color:var(--cream);transition:opacity .6s}
+#load .load-mark{display:grid;place-items:center;width:62px;height:62px;border:1px solid #bca663;border-radius:18px;color:var(--gold);font:700 25px Georgia,serif}
+#load h1{font-size:12px;letter-spacing:.22em;text-transform:uppercase;margin:22px 0 0}#load p{margin:8px 0 0;color:#b0c2b8;font-size:13px}
+.ldr{width:28px;height:28px;border:2px solid rgba(255,255,255,.17);border-top-color:var(--gold);border-radius:50%;animation:sp 1s infinite linear;margin-top:22px}@keyframes sp{to{transform:rotate(360deg)}}
+#go{position:fixed;inset:0;z-index:998;display:flex;align-items:center;padding:clamp(18px,5vw,72px);background:linear-gradient(90deg,rgba(8,24,20,.77),rgba(9,26,23,.38) 56%,rgba(9,26,23,.14));overflow:auto}
+#gb{width:min(100%,510px);padding:clamp(25px,4vw,42px);border:1px solid rgba(240,228,185,.22);border-radius:24px;background:rgba(13,36,30,.88);box-shadow:0 25px 80px rgba(0,0,0,.32);backdrop-filter:blur(18px)}
+.brand{display:flex;gap:11px;align-items:center}.crest{display:grid;place-items:center;width:44px;height:44px;border:1px solid rgba(236,209,123,.65);border-radius:14px;color:var(--gold);font:700 21px Georgia,serif;flex:none}.brand-text{font-size:12px;font-weight:750;letter-spacing:.06em;text-transform:uppercase}.brand-text small{display:block;margin-top:4px;color:#a5bcb0;font-size:9px;font-weight:600;letter-spacing:.18em}
+.welcome-kicker{margin:38px 0 12px;color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+#gb h1{margin:0;color:#fff;font:500 clamp(39px,4.6vw,61px)/1.02 Georgia,serif;letter-spacing:-.045em}#gb h1 em{color:var(--gold);font-weight:400}
+.welcome-copy{max-width:360px;margin:18px 0 0;color:#c3d1c8;font-size:14px;line-height:1.65}
+.welcome-stats{display:flex;gap:24px;margin:27px 0;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.welcome-stats span{display:block;color:#fff;font-size:13px;font-weight:750}.welcome-stats small{display:block;margin-top:5px;color:#9db1a6;font-size:9px;letter-spacing:.13em;text-transform:uppercase}
+#start{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;border-radius:12px;padding:15px 18px;background:var(--gold);color:#152b22;font-size:12px;font-weight:850;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:transform .2s,background .2s}#start:hover{background:#f8df92;transform:translateY(-2px)}#start span{font-size:19px;line-height:1}
+.welcome-help{margin:15px 0 0;color:#9fb2a7;font-size:11px;line-height:1.6}.welcome-help b{color:#dce5da}.touch-copy{display:none}
+#hud,#ri,#fp,#mm,#ct,#lockhint,#touch{z-index:100}
+#hud{position:fixed;top:22px;left:22px;width:250px;padding:15px 17px 14px;border:1px solid var(--line);border-radius:16px;background:var(--glass);box-shadow:0 8px 30px rgba(0,0,0,.18);backdrop-filter:blur(14px)}
+.hud-top{display:flex;gap:9px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}.hud-mark{display:grid;place-items:center;width:31px;height:31px;border:1px solid rgba(236,209,123,.6);border-radius:10px;color:var(--gold);font:700 16px Georgia,serif}.hud-brand{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}.hud-brand small{display:block;margin-top:3px;color:#a7b9ae;font-size:9px;letter-spacing:.08em}
+.hud-label{margin:13px 0 5px;color:#9bb0a4;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}#loc{margin:0;color:#fff;font-size:15px;font-weight:700}
+.discovery{margin-top:12px}.discovery-line{display:flex;justify-content:space-between;color:#adbeb4;font-size:10px}.discovery-line strong{color:var(--gold);font-weight:750}.progress-track{height:3px;margin-top:7px;overflow:hidden;border-radius:5px;background:rgba(255,255,255,.12)}#progress{width:0;height:100%;background:var(--gold);transition:width .4s}
+#ri{position:fixed;top:22px;right:22px;width:250px;padding:16px 18px;border:1px solid rgba(236,209,123,.28);border-radius:16px;background:var(--glass);box-shadow:0 8px 30px rgba(0,0,0,.18);backdrop-filter:blur(14px);display:none}#ri .room-kicker{color:var(--gold);font-size:9px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}#ri h3{margin:8px 0 5px;font:500 21px/1.15 Georgia,serif}#ri p{margin:0;color:#bdcec4;font-size:12px;line-height:1.5}
+#fp{position:fixed;right:22px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px;border:1px solid var(--line);border-radius:15px;background:var(--glass);backdrop-filter:blur(12px)}.floor-title{padding:1px 0 4px;color:#a9b9ad;font-size:8px;font-weight:800;letter-spacing:.13em}.fb{width:38px;height:35px;border:0;border-radius:9px;background:transparent;color:#d7e3d9;cursor:pointer;font-size:11px;font-weight:800;transition:background .2s,color .2s}.fb:hover{background:rgba(255,255,255,.12)}.fb.on{background:var(--gold);color:var(--ink)}
+#mm{position:fixed;right:22px;bottom:22px;width:166px;padding:9px;border:1px solid var(--line);border-radius:16px;background:var(--glass);box-shadow:0 8px 30px rgba(0,0,0,.18);backdrop-filter:blur(12px)}.map-head{display:flex;justify-content:space-between;align-items:center;padding:1px 1px 7px;color:#cad8cc;font-size:9px;font-weight:800;letter-spacing:.12em}.map-head span{color:var(--gold)}#mmc{width:100%;height:auto;display:block;border-radius:9px}
+#ct{position:fixed;bottom:23px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:10px 14px;border:1px solid var(--line);border-radius:13px;background:var(--glass);box-shadow:0 8px 30px rgba(0,0,0,.18);backdrop-filter:blur(12px);color:#c1d0c6;font-size:10px;white-space:nowrap}#ct span{display:flex;gap:5px;align-items:center}kbd{display:inline-block;min-width:21px;padding:4px 5px;border:1px solid rgba(255,255,255,.15);border-radius:5px;background:rgba(255,255,255,.08);color:#fff;font:700 9px/1 "Segoe UI",Arial,sans-serif;text-align:center}#ct kbd{font-size:9px}
+#lockhint{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);padding:9px 13px;border-radius:9px;background:rgba(12,31,27,.9);color:#f5e4ae;font-size:11px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}#lockhint.show{opacity:1}
+#touch{display:none;position:fixed;inset:0;pointer-events:none}#stick{position:absolute;bottom:25px;left:25px;width:122px;height:122px;border:1px solid rgba(255,255,255,.38);border-radius:50%;background:rgba(12,31,27,.42);touch-action:none;pointer-events:auto}#knob{position:absolute;top:39px;left:39px;width:44px;height:44px;border:1px solid rgba(255,255,255,.65);border-radius:50%;background:rgba(236,209,123,.75);pointer-events:none}.touch-actions{position:absolute;bottom:32px;right:24px;display:flex;align-items:end;gap:10px;pointer-events:auto}.touch-actions button{width:60px;height:60px;border:1px solid rgba(255,255,255,.32);border-radius:50%;background:rgba(12,31,27,.8);color:#fff;font-size:10px;font-weight:800;letter-spacing:.08em;touch-action:none}.touch-actions #touch-jump{width:70px;height:70px;background:var(--gold);color:var(--ink)}.touch-actions button.active{transform:scale(.94);background:#b9d49d;color:var(--ink)}
+#err{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#a3282e;color:#fff;padding:20px 26px;border-radius:14px;z-index:2000;display:none;max-width:min(500px,90vw);font-family:monospace;font-size:.85em;white-space:pre-wrap}
+@media(max-width:900px){#ct{gap:9px}#ct .extra{display:none}}
+@media(max-width:700px){#go{align-items:center;padding:16px}#gb{padding:25px;border-radius:20px}.welcome-kicker{margin-top:25px}#gb h1{font-size:43px}.welcome-copy{font-size:13px}.welcome-stats{margin:20px 0;gap:18px}#hud{top:12px;left:12px;width:210px;padding:12px}#ri{top:12px;right:12px;width:190px;padding:13px}#ri h3{font-size:18px}#fp{right:12px;padding:6px}#mm{right:12px;bottom:12px;width:132px}.map-head{font-size:8px}#ct{left:12px;bottom:12px;transform:none;padding:8px;gap:8px;font-size:9px}#ct .small-hide{display:none}}
+@media(pointer:coarse){#touch{display:block}.desktop-copy{display:none}.touch-copy{display:block}#ct,#lockhint{display:none!important}#mm{top:12px;bottom:auto;width:120px}#ri{top:151px;right:12px}#fp{right:12px;top:52%}}
+@media(max-height:650px){#gb{padding:24px}.welcome-kicker{margin-top:22px}.welcome-stats{margin:17px 0;padding:12px 0}#gb h1{font-size:42px}.welcome-copy{margin-top:12px}}
 </style>
 </head>
 <body>
-<div id="load"><h1>🏫 Delhi Public School</h1><p>Firozabad — Loading...</p><div class="ldr"></div></div>
-<div id="go" onclick="begin()"><div id="gb">
-<h1>🏫 Delhi Public School, Firozabad</h1>
-<p style="margin-top:10px">Explore the full DPS Firozabad campus in 3D. Walk into buildings, visit classrooms, labs, dance room, music room, library & more.</p>
-<p><b>Move:</b> <span class="k">W</span><span class="k">A</span><span class="k">S</span><span class="k">D</span> &nbsp; <b>Look:</b> <span class="k">Mouse</span></p>
-<p><b>Run:</b> <span class="k">Shift</span> &nbsp; <b>Jump:</b> <span class="k">Space</span></p>
-<p class="goh">▸ Click anywhere to start ◂</p>
+<div id="load"><div class="load-mark">D</div><h1>DPS Firozabad</h1><p>Preparing your campus...</p><div class="ldr"></div></div>
+<div id="go" role="dialog" aria-modal="true" aria-labelledby="welcome-title"><div id="gb">
+  <div class="brand"><span class="crest">D</span><span class="brand-text">Delhi Public School<small>Firozabad · Campus explorer</small></span></div>
+  <div class="welcome-kicker">Your campus, your adventure</div>
+  <h1 id="welcome-title">A new way<br>to <em>explore.</em></h1>
+  <p class="welcome-copy">See DPS Firozabad from a new perspective. Wander the grounds, step inside classrooms and discover the places that make our school special.</p>
+  <div class="welcome-stats"><div><span>Third person</span><small>Your perspective</small></div><div><span>4 floors</span><small>To explore</small></div><div><span>40+ rooms</span><small>To discover</small></div></div>
+  <button id="start" type="button" onclick="begin()">Start exploring <span aria-hidden="true">→</span></button>
+  <p class="welcome-help desktop-copy"><b>WASD</b> to move · <b>Mouse</b> to look · <b>Shift</b> to run · <b>Space</b> to jump</p>
+  <p class="welcome-help touch-copy"><b>Joystick</b> to move · <b>Drag</b> the scene to look around</p>
 </div></div>
 <div id="cv"></div>
-<div id="hud"><h3>📍 DPS Firozabad</h3><p id="loc">Main Gate</p></div>
-<div id="ri"><h3 id="rn"></h3><p id="rd"></p></div>
-<div id="ct"><b>WASD</b> Move · <b>Mouse</b> Look · <b>Shift</b> Run · <b>Space</b> Jump · <b>Esc</b> release mouse</div>
-<div id="fp"><button class="fb" data-f="2">2F</button><button class="fb" data-f="1">1F</button><button class="fb on" data-f="0">GF</button><button class="fb" data-f="-1">B</button></div>
-<div id="mm"><canvas id="mmc" width="140" height="140"></canvas></div>
-<div id="xh"></div>
-<div id="err"></div>
+<div id="hud"><div class="hud-top"><span class="hud-mark">D</span><span class="hud-brand">DPS Firozabad<small>Campus explorer</small></span></div><div class="hud-label">You are here</div><p id="loc" aria-live="polite">Fountain Plaza</p><div class="discovery"><div class="discovery-line"><span>Rooms discovered</span><strong id="discovered">0 / 0</strong></div><div class="progress-track"><div id="progress"></div></div></div></div>
+<div id="ri" aria-live="polite"><div class="room-kicker" id="room-kicker">Room discovered</div><h3 id="rn"></h3><p id="rd"></p></div>
+<div id="fp" aria-label="Choose a floor"><span class="floor-title">FLOOR</span><button class="fb" data-f="2" title="Second floor (2)" aria-label="Second floor">2F</button><button class="fb" data-f="1" title="First floor (1)" aria-label="First floor">1F</button><button class="fb on" data-f="0" title="Ground floor (0)" aria-label="Ground floor" aria-pressed="true">GF</button><button class="fb" data-f="-1" title="Basement (B)" aria-label="Basement">B</button></div>
+<div id="mm"><div class="map-head">CAMPUS MAP <span>N ↑</span></div><canvas id="mmc" width="150" height="150" aria-label="Campus minimap"></canvas></div>
+<div id="ct"><span><kbd>WASD</kbd> Move</span><span><kbd>Mouse</kbd> Orbit</span><span><kbd>Shift</kbd> Run</span><span><kbd>Space</kbd> Jump</span><span class="small-hide"><kbd>Scroll</kbd> Zoom</span><span class="extra"><kbd>Esc</kbd> Cursor</span><span class="extra"><kbd>R</kbd> Reset</span></div>
+<div id="lockhint">Click the scene to look around · Esc to release cursor</div>
+<div id="touch"><div id="stick" aria-label="Move character"><div id="knob"></div></div><div class="touch-actions"><button id="touch-run" type="button" aria-label="Hold to run">RUN</button><button id="touch-jump" type="button" aria-label="Jump">JUMP</button></div></div>
+<div id="err" role="alert"></div>
 
 <script>
 // Try loading three.js - try local first, fall back to CDN
@@ -79,26 +89,38 @@ function init(){
   try {
     if(typeof THREE==='undefined'){showErr('Three.js failed to load');return;}
     var FH=4,PH=1.7,PR=0.35,G=25,WSPD=5,RSPD=8.5,JV=9;
-    var scene,camera,renderer;
+    var scene,camera,renderer,avatar,avatarParts;
     var keys={},vel=new THREE.Vector3();
+    // pos is the character's eye height; the avatar itself is anchored at its feet.
     var pos=new THREE.Vector3(0,PH,70);
-    var yaw=0,pitch=0;
-    var started=false,grounded=false,pointerReady=false;
-    var walls=[],floors=[],rooms=[],stairs=[];
-    var curRoom=null,curFloor=0;
-    var lastT=performance.now();
+    var yaw=0,pitch=.22,cameraPitch=.22,zoom=6.5,cameraDistance=6.5;
+    var started=false,grounded=false,pointerReady=false,ignorePointerWarp=false,jumpRequested=false;
+    var touchMoveX=0,touchMoveY=0,touchRunning=false;
+    var isTouch=window.matchMedia&&window.matchMedia('(pointer: coarse)').matches;
+    var walls=[],floors=[],rooms=[],stairs=[],cameraCeilings=[],cameraObstacles=[],waterDrops=[];
+    var mainStairHole={minX:4.5,maxX:7.5,minZ:8.45,maxZ:13.55};
+    var basementStairHole={minX:-7.5,maxX:-4.5,minZ:12.9,maxZ:17.6};
+    var curRoom=null,curFloor=0,discovered=Object.create(null),discoveredCount=0;
+    var roomTimer=null,walkCycle=0,walkBlend=0;
+    var lastT=performance.now(),materials=Object.create(null);
+    var unitBox=new THREE.BoxGeometry(1,1,1),unitPlane=new THREE.PlaneGeometry(1,1),unitSphere=new THREE.SphereGeometry(1,8,6);
 
     // ---- Materials & geometry helpers ----
-    function M(c,o){o=o||{};return new THREE.MeshStandardMaterial({color:c,roughness:o.roughness!=null?o.roughness:.7,metalness:o.metalness||0,transparent:o.transparent||false,opacity:o.opacity!=null?o.opacity:1,side:o.side!=null?o.side:THREE.FrontSide});}
+    function M(c,o){
+      o=o||{};var rough=o.roughness!=null?o.roughness:.7,metal=o.metalness||0,opacity=o.opacity!=null?o.opacity:1;
+      var transparent=!!o.transparent,side=o.side!=null?o.side:THREE.FrontSide,key=[c,rough,metal,opacity,transparent,side].join(':');
+      if(!materials[key])materials[key]=new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal,transparent:transparent,opacity:opacity,side:side});
+      return materials[key];
+    }
     function mk(geo,m,x,y,z,rx,ry,rz){
       var me=new THREE.Mesh(geo,m);me.position.set(x,y,z);
       if(rx)me.rotation.x=rx;if(ry)me.rotation.y=ry;if(rz)me.rotation.z=rz;
       me.castShadow=true;me.receiveShadow=true;scene.add(me);return me;
     }
-    function box(w,h,d,m,x,y,z){return mk(new THREE.BoxGeometry(w,h,d),m,x,y,z)}
-    function pln(w,d,m,x,y,z,rx){return mk(new THREE.PlaneGeometry(w,d),m,x,y,z,rx==null?-Math.PI/2:rx)}
+    function box(w,h,d,m,x,y,z){var me=mk(unitBox,m,x,y,z);me.scale.set(w,h,d);return me;}
+    function pln(w,d,m,x,y,z,rx){var me=mk(unitPlane,m,x,y,z,rx==null?-Math.PI/2:rx);me.scale.set(w,d,1);return me;}
     function cyl(rt,rb,h,s,m,x,y,z){return mk(new THREE.CylinderGeometry(rt,rb,h,s||8),m,x,y,z)}
-    function sph(r,m,x,y,z){return mk(new THREE.SphereGeometry(r,8,6),m,x,y,z)}
+    function sph(r,m,x,y,z){var me=mk(unitSphere,m,x,y,z);me.scale.set(r,r,r);return me;}
     function cone(r,h,s,m,x,y,z){return mk(new THREE.ConeGeometry(r,h,s||4),m,x,y,z)}
     function tor(rt,rtb,rs,m,x,y,z){var me=new THREE.Mesh(new THREE.TorusGeometry(rt,rtb,8,rs||16),m);me.position.set(x,y,z);scene.add(me);return me;}
 
@@ -108,9 +130,29 @@ function init(){
       box(w,h,d,M(c||0xfff8e7),(x1+x2)/2,y1+h/2,(z1+z2)/2);
       walls.push({minX:Math.min(x1,x2),maxX:Math.max(x1,x2),minZ:Math.min(z1,z2),maxZ:Math.max(z1,z2),minY:y1,maxY:y2});
     }
-    function addFloor(y,x1,z1,x2,z2,c){
-      pln(x2-x1,z2-z1,M(c||0xe8dcc8),(x1+x2)/2,y+.01,(z1+z2)/2);
-      floors.push({y:y,minX:x1,maxX:x2,minZ:z1,maxZ:z2});
+    function inHoles(x,z,holes){
+      if(!holes)return false;
+      for(var i=0;i<holes.length;i++)if(x>holes[i].minX&&x<holes[i].maxX&&z>holes[i].minZ&&z<holes[i].maxZ)return true;
+      return false;
+    }
+    // Floors and ceilings share actual openings so the stairs remain visible from both sides.
+    function surface(y,x1,z1,x2,z2,material,ceiling,holes){
+      if(!holes||!holes.length){
+        var plane=pln(x2-x1,z2-z1,material,(x1+x2)/2,y,(z1+z2)/2);
+        if(ceiling)plane.rotation.x=Math.PI/2;
+        return plane;
+      }
+      var shape=new THREE.Shape(),sign=ceiling?1:-1;
+      shape.moveTo(x1,sign*z1);shape.lineTo(x2,sign*z1);shape.lineTo(x2,sign*z2);shape.lineTo(x1,sign*z2);shape.closePath();
+      holes.forEach(function(h){
+        var path=new THREE.Path();path.moveTo(h.minX,sign*h.minZ);path.lineTo(h.maxX,sign*h.minZ);
+        path.lineTo(h.maxX,sign*h.maxZ);path.lineTo(h.minX,sign*h.maxZ);path.closePath();shape.holes.push(path);
+      });
+      return mk(new THREE.ShapeGeometry(shape),material,0,y,0,ceiling?Math.PI/2:-Math.PI/2);
+    }
+    function addFloor(y,x1,z1,x2,z2,c,holes){
+      surface(y+.01,x1,z1,x2,z2,M(c||0xe8dcc8),false,holes);
+      floors.push({y:y,minX:x1,maxX:x2,minZ:z1,maxZ:z2,holes:holes});
     }
     function makeWin(x,z,y,w,h,rot){
       var g=new THREE.Group();
@@ -121,25 +163,112 @@ function init(){
       g.add(box(w-.15,h-.15,.03,M(0x89cff0,{transparent:true,opacity:.35,roughness:.1}),0,0,.04));
       g.position.set(x,y,z);if(rot)g.rotation.y=rot;scene.add(g);
     }
-    function label(txt,x,y,z,rot,w){
-      w=w||3;
+    function label(txt,x,y,z,rot,w,h){
+      w=w||3;h=h||w*.25;
       var c=document.createElement('canvas');c.width=256;c.height=64;
       var ctx=c.getContext('2d');
       ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(0,0,256,64);
       ctx.fillStyle='#FFD700';ctx.font='bold 22px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(txt.substring(0,22),128,32);
+      ctx.fillText(txt.substring(0,22),128,32,240);
       var t=new THREE.CanvasTexture(c);
-      var me=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.25),new THREE.MeshBasicMaterial({map:t,transparent:true}));
+      var me=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true}));
       me.position.set(x,y,z);if(rot)me.rotation.y=rot;scene.add(me);
     }
     function addStair(x,z,w,nf){
       var steps=16,sd=.28,sh=FH/steps,td=steps*sd;
       for(var f=0;f<nf;f++){
         var by=f*FH;
-        for(var i=0;i<steps;i++) box(w,sh,sd,M(0xbcaaa4),x,by+sh*(i+.5),z-td/2+i*sd);
+        for(var i=0;i<steps;i++){
+          var stepZ=z-td/2+i*sd;
+          box(w,sh,sd,M(0xbcaaa4),x,by+sh*(i+.5),stepZ);
+          cameraObstacles.push({minX:x-w/2,maxX:x+w/2,minZ:stepZ-sd/2,maxZ:stepZ+sd/2,minY:by+sh*i,maxY:by+sh*(i+1)});
+        }
         for(var s=-1;s<=1;s+=2) box(.07,.9,td,M(0x78909c,{metalness:.4}),x+s*(w/2+.15),by+FH/2,z);
-        stairs.push({minX:x-w/2-.4,maxX:x+w/2+.4,minZ:z-td/2-.4,maxZ:z+td/2+.4,by:by,ty:by+FH,z:z,td:td});
+        stairs.push({minX:x-w/2+.1,maxX:x+w/2-.1,minZ:z-td/2-.3,maxZ:z+td/2+.3,by:by,ty:by+FH,z:z,td:td,ascending:true});
       }
+    }
+
+    // Batch repeated static geometry when instancing is available; animated and transparent meshes stay separate.
+    function batchStaticGeometry(){
+      if(!renderer.capabilities||(!renderer.capabilities.isWebGL2&&!renderer.extensions.get('ANGLE_instanced_arrays')))return;
+      scene.updateMatrixWorld(true);
+      var groups=new Map();
+      scene.traverse(function(object){
+        var geometry=object.geometry;
+        if(object.isMesh&&(geometry===unitBox||geometry===unitPlane||geometry===unitSphere)&&!object.material.transparent&&!object.userData.dynamic){
+          if(!groups.has(geometry))groups.set(geometry,new Map());
+          var byMaterial=groups.get(geometry);
+          if(!byMaterial.has(object.material))byMaterial.set(object.material,[]);
+          byMaterial.get(object.material).push(object);
+        }
+      });
+      groups.forEach(function(byMaterial,geometry){byMaterial.forEach(function(objects,material){
+        if(objects.length<2)return;
+        var batch=new THREE.InstancedMesh(geometry,material,objects.length);
+        batch.name='campus-static-'+geometry.type;batch.castShadow=true;batch.receiveShadow=true;batch.frustumCulled=false;
+        for(var i=0;i<objects.length;i++){batch.setMatrixAt(i,objects[i].matrixWorld);objects[i].parent.remove(objects[i]);}
+        batch.instanceMatrix.needsUpdate=true;scene.add(batch);
+      });});
+    }
+
+    // A lightweight, animated student avatar; its local forward direction is -Z.
+    function createAvatar(){
+      var root=new THREE.Group();root.name='player-avatar';
+      var avatarMaterials=[];
+      function avatarMaterial(color){var material=M(color).clone();material.transparent=true;avatarMaterials.push(material);return material;}
+      var skin=avatarMaterial(0xbd805e),hair=avatarMaterial(0x252c2b),shirt=avatarMaterial(0xf2f0e4),uniform=avatarMaterial(0x285147);
+      var trousers=avatarMaterial(0x273a4b),shoes=avatarMaterial(0x202b31),sole=avatarMaterial(0xd9d4c4),bag=avatarMaterial(0x873f3a),trim=avatarMaterial(0xe6bf6d);
+      function piece(parent,geo,mat,x,y,z,name){
+        var mesh=new THREE.Mesh(geo,mat);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;
+        if(name)mesh.name=name;parent.add(mesh);return mesh;
+      }
+      function block(parent,w,h,d,mat,x,y,z,name){return piece(parent,new THREE.BoxGeometry(w,h,d),mat,x,y,z,name);}
+      function limb(parent,top,bottom,height,mat,x,y,z){return piece(parent,new THREE.CylinderGeometry(top,bottom,height,10),mat,x,y,z);}
+      block(root,.59,.66,.32,shirt,0,1.12,0,'shirt');
+      block(root,.49,.52,.335,uniform,0,1.08,0,'vest');
+      block(root,.20,.17,.36,shirt,0,1.35,-.005);
+      block(root,.055,.31,.02,bag,0,1.17,-.19);
+      limb(root,.105,.11,.12,skin,0,1.48,0);
+      piece(root,new THREE.SphereGeometry(.255,16,12),skin,0,1.67,0,'head');
+      piece(root,new THREE.SphereGeometry(.262,16,10,0,Math.PI*2,0,Math.PI*.53),hair,0,1.68,0,'hair');
+      piece(root,new THREE.SphereGeometry(.022,8,6),hair,-.085,1.68,-.239);
+      piece(root,new THREE.SphereGeometry(.022,8,6),hair,.085,1.68,-.239);
+      // A burgundy backpack gives the character a recognizable silhouette from behind.
+      block(root,.46,.52,.20,bag,0,1.12,.245,'backpack');
+      block(root,.39,.19,.035,bag,0,1.03,.36);
+      block(root,.25,.018,.01,trim,0,1.10,.385);
+      block(root,.045,.35,.02,trim,-.20,1.18,.19);
+      block(root,.045,.35,.02,trim,.20,1.18,.19);
+      function arm(x,name){
+        var pivot=new THREE.Group();pivot.name=name;pivot.position.set(x,1.36,0);root.add(pivot);
+        limb(pivot,.115,.10,.33,shirt,0,-.17,0);
+        limb(pivot,.087,.075,.23,skin,0,-.43,0);
+        piece(pivot,new THREE.SphereGeometry(.082,8,6),skin,0,-.57,0);
+        return pivot;
+      }
+      function leg(x,name){
+        var pivot=new THREE.Group();pivot.name=name;pivot.position.set(x,.80,0);root.add(pivot);
+        limb(pivot,.125,.095,.64,trousers,0,-.32,0);
+        block(pivot,.23,.12,.34,shoes,0,-.69,-.04);
+        block(pivot,.235,.035,.34,sole,0,-.755,-.04);
+        return pivot;
+      }
+      avatarParts={leftArm:arm(-.37,'left-arm'),rightArm:arm(.37,'right-arm'),leftLeg:leg(-.15,'left-leg'),rightLeg:leg(.15,'right-leg'),materials:avatarMaterials};
+      scene.add(root);return root;
+    }
+    function updateAvatar(dt,dx,dz,running){
+      var moving=Math.hypot(dx,dz)>.00001;
+      walkBlend+=( (moving?1:0)-walkBlend )*(1-Math.exp(-dt*10));
+      if(moving){
+        walkCycle+=dt*(running?12:8);
+        var target=Math.atan2(-dx,-dz),turn=Math.atan2(Math.sin(target-avatar.rotation.y),Math.cos(target-avatar.rotation.y));
+        avatar.rotation.y+=turn*(1-Math.exp(-dt*14));
+      }
+      var swing=Math.sin(walkCycle)*walkBlend;
+      avatarParts.leftLeg.rotation.x=swing*.68;avatarParts.rightLeg.rotation.x=-swing*.68;
+      avatarParts.leftArm.rotation.x=-swing*.58+(grounded?0:-.22);
+      avatarParts.rightArm.rotation.x=swing*.58+(grounded?0:-.22);
+      avatar.position.set(pos.x,pos.y-PH,pos.z);
     }
 
     // ============ BUILD WORLD ============
@@ -148,14 +277,14 @@ function init(){
       scene.add(new THREE.AmbientLight(0xffffff,.6));
       var sun=new THREE.DirectionalLight(0xfff8dc,.8);
       sun.position.set(60,100,80);sun.castShadow=true;
-      sun.shadow.mapSize.set(1024,1024);
+      sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;
       var sc=sun.shadow.camera;sc.left=-150;sc.right=150;sc.top=150;sc.bottom=-150;sc.far=350;
       scene.add(sun);
       var fill=new THREE.DirectionalLight(0xb3d9ff,.3);fill.position.set(-50,50,-60);scene.add(fill);
 
       // Ground
-      pln(400,400,M(0x7cb342,{roughness:.9}),0,0,0);
-      floors.push({y:0,minX:-200,maxX:200,minZ:-200,maxZ:200});
+      surface(0,-200,-200,200,200,M(0x7cb342,{roughness:.9}),false,[basementStairHole]);
+      floors.push({y:0,minX:-200,maxX:200,minZ:-200,maxZ:200,holes:[basementStairHole]});
 
       // Road (south, +z)
       pln(14,120,M(0x424242,{roughness:.85}),0,.02,150);
@@ -170,6 +299,20 @@ function init(){
       mk(new THREE.CircleGeometry(12,24),M(0xc9a96a),0,.02,60,-Math.PI/2);
       cyl(4,5,.6,12,M(0x9e9e9e,{metalness:.4}),0,.3,60);
       cyl(3.5,3.5,.2,12,M(0x4fc3f7,{transparent:true,opacity:.7}),0,.7,60);
+      walls.push({minX:-3.8,maxX:3.8,minZ:56.2,maxZ:63.8,minY:0,maxY:.8});
+      cyl(.17,.24,1,10,M(0xd8d4c6),0,1.25,60);
+      for(var drop=0;drop<8;drop++){
+        var water=sph(.10,M(0xb8edf2,{roughness:.15,metalness:.1}),0,1.8,60);
+        water.castShadow=false;water.userData.dynamic=true;waterDrops.push(water);
+      }
+      // Seating and planters make the plaza feel like a place to spend time.
+      for(var side=-1;side<=1;side+=2){
+        box(2.6,.14,.7,M(0x8b5c3e),side*8,.5,63);
+        box(.12,.48,.55,M(0x555c54),side*8-1,.25,63);
+        box(.12,.48,.55,M(0x555c54),side*8+1,.25,63);
+        box(2,.6,1,M(0xa67059),side*8,.3,55);
+        for(var flower=0;flower<3;flower++)sph(.22,M(flower===1?0xe6b35a:0xc55b5a),side*8-.6+flower*.6,.78,55);
+      }
 
       // Flagpole
       cyl(.1,.15,18,8,M(0xc0c0c0,{metalness:.7}),-25,9,55);
@@ -221,6 +364,7 @@ function init(){
     // Center at (0, BZ=8), facing +Z (south/gate). Front at z=24, back at z=-8
     function mainBuilding(){
       var BZ=8,hW=28,hD=16,frontZ=BZ+hD,backZ=BZ-hD;
+      for(var level=1;level<=3;level++)cameraCeilings.push({y:level*FH,minX:-hW,maxX:hW,minZ:backZ,maxZ:frontZ,holes:level<3?[mainStairHole]:[]});
       for(var f=0;f<3;f++){
         var y=f*FH;
         if(f===0){
@@ -229,10 +373,10 @@ function init(){
           addWall(-hW,frontZ,hW,frontZ,y+3.5,y+FH);
         } else {
           addWall(-hW,frontZ,hW,frontZ,y,y+FH);
-          for(var i=0;i<7;i++) makeWin(-24+i*8,frontZ-.3,y+2,3,2);
+          for(var i=0;i<7;i++) makeWin(-24+i*8,frontZ+.3,y+2,3,2);
         }
         addWall(-hW,backZ,hW,backZ,y,y+FH);
-        for(var i=0;i<6;i++) makeWin(-20+i*8,backZ+.3,y+2,3,2,Math.PI);
+        for(var i=0;i<6;i++) makeWin(-20+i*8,backZ-.3,y+2,3,2,Math.PI);
         addWall(-hW,backZ,-hW,frontZ,y,y+FH);
         addWall(hW,backZ,hW,frontZ,y,y+FH);
         for(var i=0;i<4;i++){
@@ -240,20 +384,20 @@ function init(){
           makeWin(hW+.3,backZ+5+i*7,y+2,3,2,-Math.PI/2);
         }
       }
-      label('DELHI PUBLIC SCHOOL',0,FH+2.6,frontZ+.6,0,22);
-      label('FIROZABAD',0,FH+0.6,frontZ+.6,0,12);
+      label('DELHI PUBLIC SCHOOL',0,FH+2.9,frontZ+.6,0,19,1.7);
+      label('FIROZABAD',0,FH+1.55,frontZ+.61,0,8,.8);
       // Portico
       box(16,.4,7,M(0x8b0000),0,FH-.2,frontZ+3.5);
-      for(var i=0;i<5;i++){
-        var px=-7+i*3.5;
+      for(var i=0;i<4;i++){
+        var px=[-7,-3.5,3.5,7][i];
         box(.7,FH,.7,M(0xffffff),px,FH/2,frontZ+3.5);
         walls.push({minX:px-.4,maxX:px+.4,minZ:frontZ+3,maxZ:frontZ+4,minY:0,maxY:FH});
       }
       // Portico floor
       addFloor(0,-8,frontZ,8,frontZ+7,0xbcaaa4);
-      // Entrance doors
-      box(2.5,3.5,.15,M(0x4a1c1c),-1.5,1.75,frontZ-.1);
-      box(2.5,3.5,.15,M(0x4a1c1c),1.5,1.75,frontZ-.1);
+      // The double doors stand open, leaving the central path unobstructed.
+      box(.15,3.5,2.5,M(0x4a1c1c),-2.8,1.75,frontZ-1.25);
+      box(.15,3.5,2.5,M(0x4a1c1c),2.8,1.75,frontZ-1.25);
       // Roofs
       box(hW*2+2,.5,8,M(0x8b0000),0,3*FH+.25,frontZ-1);
       box(12,.5,hD*2-12,M(0x8b0000),-hW+6,3*FH+.25,BZ);
@@ -265,15 +409,14 @@ function init(){
       cyl(2.5,2.5,4,8,M(0x455a64,{metalness:.3}),hW-5,20,frontZ-5);
       // Corridors
       for(var f=0;f<3;f++){
-        addFloor(f*FH,-hW+3,2,hW-3,frontZ,0xe8dcc8);
-        var cl=pln(hW*2-6,frontZ-2,M(0xffffff),0,(f+1)*FH-.02,2+(frontZ-2)/2);
-        cl.rotation.x=Math.PI/2;
+        addFloor(f*FH,-hW+3,2,hW-3,frontZ,0xe8dcc8,f===0?[basementStairHole]:[mainStairHole]);
+        surface((f+1)*FH-.02,-hW+3,2,hW-3,frontZ,M(0xffffff),true,f<2?[mainStairHole]:[]);
         if(f>0){
           box(hW*2-6,1,.1,M(0xb0bec5,{metalness:.3}),0,f*FH+.5,2);
           box(hW*2-6,1,.1,M(0xb0bec5,{metalness:.3}),0,f*FH+.5,frontZ);
         }
       }
-      addStair(6,BZ+3,2.5,3);
+      addStair(6,BZ+3,2.5,2);
       for(var f=0;f<3;f++) addWall(7.5,2,7.5,frontZ,f*FH,(f+1)*FH);
       buildBasement(BZ,hW,frontZ,backZ);
       buildRooms(BZ,hW,frontZ,backZ);
@@ -282,10 +425,14 @@ function init(){
     function buildBasement(BZ,hW,frontZ,backZ){
       var by=-FH;
       addFloor(by,-hW+3,backZ+2,hW-3,frontZ,0x555555);
-      var cl=pln(hW*2-6,frontZ-backZ-2,M(0x424242),0,-.02,BZ);cl.rotation.x=Math.PI/2;
+      surface(-.02,-hW+3,backZ+2,hW-3,frontZ,M(0x424242),true,[basementStairHole]);
       var steps=16,sd=.28,sh=FH/steps,td=steps*sd;
-      for(var i=0;i<steps;i++) box(2.5,sh,sd,M(0x616161),6,by+FH-sh*(i+.5),BZ+5+i*sd);
-      stairs.push({minX:4.5,maxX:7.5,minZ:BZ+2,maxZ:BZ+10,by:by,ty:0,z:BZ+5,td:td});
+      for(var i=0;i<steps;i++){
+        var stepZ=BZ+5+i*sd,stepY=by+FH-sh*(i+.5);
+        box(2.5,sh,sd,M(0x616161),-6,stepY,stepZ);
+        cameraObstacles.push({minX:-7.25,maxX:-4.75,minZ:stepZ-sd/2,maxZ:stepZ+sd/2,minY:stepY-sh/2,maxY:stepY+sh/2});
+      }
+      stairs.push({minX:-7.15,maxX:-4.85,minZ:BZ+5,maxZ:BZ+5+td,by:by,ty:0,z:BZ+5+td/2,td:td,ascending:false});
       addRoom('Storage','Underground storage for supplies & equipment.',-1,-28,backZ+2,-10,4,'storage');
       addRoom('Multipurpose Hall','Large hall for exams and events.',-1,-8,backZ+2,22,frontZ-2,'hall');
       addRoom('Server Room','IT server room.',-1,-28,4,-10,frontZ-2,'server');
@@ -391,6 +538,7 @@ function init(){
 
     function prePrimary(){
       var X=-55,Z=28,W=28,D=20;
+      for(var level=1;level<=2;level++)cameraCeilings.push({y:level*FH,minX:X-W/2,maxX:X+W/2,minZ:Z-D/2,maxZ:Z+D/2});
       for(var f=0;f<2;f++){
         var y=f*FH;
         addWall(X-W/2,Z-D/2,X+W/2,Z-D/2,y,y+FH,0xfff8e1);
@@ -398,6 +546,7 @@ function init(){
         else addWall(X-W/2,Z+D/2,X+W/2,Z+D/2,y,y+FH,0xfff8e1);
         addWall(X-W/2,Z-D/2,X-W/2,Z+D/2,y,y+FH,0xfff8e1);
         addWall(X+W/2,Z-D/2,X+W/2,Z+D/2,y,y+FH,0xfff8e1);
+        for(var wi=0;wi<4;wi++)makeWin(X-10+wi*6.7,Z+D/2+.3,y+2,2.4,1.7);
         addFloor(y,X-W/2+1,Z-D/2+1,X+W/2-1,Z+D/2-1,0xffecb3);
         var cl3=pln(W-2,D-2,M(0xffffff),X,(f+1)*FH-.02,Z);cl3.rotation.x=Math.PI/2;
       }
@@ -410,6 +559,7 @@ function init(){
 
     function auditorium(){
       var X=58,Z=25,W=28,D=35,H=10;
+      cameraCeilings.push({y:H,minX:X-W/2,maxX:X+W/2,minZ:Z-D/2,maxZ:Z+D/2});
       addWall(X-W/2,Z+D/2,X-5,Z+D/2,0,H,0xeceff1);
       addWall(X+5,Z+D/2,X+W/2,Z+D/2,0,H,0xeceff1);
       addWall(X-W/2,Z+D/2,X+W/2,Z+D/2,H-1,H,0xeceff1);
@@ -429,6 +579,7 @@ function init(){
 
     function cafeteria(){
       var X=-50,Z=-18,W=14,D=12,H=4;
+      cameraCeilings.push({y:H,minX:X-W/2,maxX:X+W/2,minZ:Z-D/2,maxZ:Z+D/2});
       addWall(X-W/2,Z+D/2,X-2,Z+D/2,0,H,0xfff3e0);
       addWall(X+2,Z+D/2,X+W/2,Z+D/2,0,H,0xfff3e0);
       addWall(X-W/2,Z+D/2,X+W/2,Z+D/2,H-1,H,0xfff3e0);
@@ -466,30 +617,129 @@ function init(){
       for(var i=0;i<3;i++){box(2,.9,4,M(cc[i]),32+i*3.5,.55,82);box(1.8,.6,2.5,M(cc[i]),32+i*3.5,1.2,82);}
     }
 
-    // ============ PHYSICS & CONTROLS ============
+    // ============ THIRD-PERSON CONTROLS ============
+    function setFloorButtons(f){
+      document.querySelectorAll('.fb').forEach(function(button){
+        var selected=+button.dataset.f===f;
+        button.classList.toggle('on',selected);
+        button.setAttribute('aria-pressed',selected?'true':'false');
+      });
+    }
+    function teleportFloor(f){
+      pos.set(0,f*FH+PH,15);vel.set(0,0,0);grounded=true;jumpRequested=false;curFloor=f;
+      setFloorButtons(f);updateAvatar(0,0,0,false);updateCamera(0,true);checkRooms();
+    }
+    function resetPlayer(){
+      pos.set(0,PH,70);vel.set(0,0,0);grounded=true;jumpRequested=false;curFloor=0;
+      yaw=0;pitch=cameraPitch=.22;avatar.rotation.y=0;walkBlend=0;
+      setFloorButtons(0);updateAvatar(0,0,0,false);updateCamera(0,true);checkRooms();
+    }
+    function updateLockHint(){
+      document.getElementById('lockhint').classList.toggle('show',started&&!isTouch&&!pointerReady);
+    }
+    function requestMouse(){
+      if(!renderer.domElement.requestPointerLock)return;
+      try{
+        var request=renderer.domElement.requestPointerLock();
+        if(request&&request.catch)request.catch(function(){updateLockHint();});
+      }catch(e){updateLockHint();}
+    }
+    function orbit(dx,dy){
+      yaw-=dx*.0025;pitch=Math.max(-.28,Math.min(.95,pitch+dy*.0025));
+    }
     function setup(){
       window.begin=function(){
-        var g=document.getElementById('go');if(g)g.style.display='none';
-        started=true;
-        try{renderer.domElement.requestPointerLock();}catch(e){}
+        document.getElementById('go').style.display='none';started=true;
+        if(!isTouch)requestMouse();
+        updateLockHint();
       };
-      renderer.domElement.addEventListener('click',function(){if(started)try{renderer.domElement.requestPointerLock();}catch(e){}});
-      document.addEventListener('keydown',function(e){keys[e.code]=true;});
+      renderer.domElement.addEventListener('click',function(){if(started&&!isTouch&&!pointerReady)requestMouse();});
+      document.addEventListener('keydown',function(e){
+        if(!started)return;
+        if((e.code==='Space'||e.code.indexOf('Arrow')===0)&&e.preventDefault)e.preventDefault();
+        if(!e.repeat){
+          if(e.code==='Space')jumpRequested=true;
+          else if(e.code==='KeyR'){resetPlayer();return;}
+          else if(e.code==='Digit0'){teleportFloor(0);return;}
+          else if(e.code==='Digit1'){teleportFloor(1);return;}
+          else if(e.code==='Digit2'){teleportFloor(2);return;}
+          else if(e.code==='KeyB'){teleportFloor(-1);return;}
+        }
+        keys[e.code]=true;
+      });
       document.addEventListener('keyup',function(e){keys[e.code]=false;});
-      document.addEventListener('pointerlockchange',function(){pointerReady=document.pointerLockElement===renderer.domElement;});
+      document.addEventListener('pointerlockchange',function(){
+        pointerReady=document.pointerLockElement===renderer.domElement;
+        ignorePointerWarp=pointerReady;
+        if(!pointerReady){keys={};jumpRequested=false;}
+        updateLockHint();
+      });
       document.addEventListener('mousemove',function(e){
         if(!pointerReady||document.pointerLockElement!==renderer.domElement)return;
-        yaw-=e.movementX*.002;pitch-=e.movementY*.002;
-        pitch=Math.max(-Math.PI/2+.05,Math.min(Math.PI/2-.05,pitch));
+        var dx=e.movementX||0,dy=e.movementY||0;
+        // Pointer lock can report its cursor warp as the first non-zero movement.
+        if(ignorePointerWarp&&(dx||dy)){ignorePointerWarp=false;return;}
+        orbit(dx,dy);
       });
+      addEventListener('blur',function(){
+        keys={};jumpRequested=false;touchRunning=false;touchMoveX=touchMoveY=0;
+        if(stick){stickId=null;knob.style.transform='translate(0,0)';}
+        if(runButton)runButton.classList.toggle('active',false);
+      });
+      renderer.domElement.addEventListener('wheel',function(e){
+        if(!started)return;
+        zoom=Math.max(2.5,Math.min(10,zoom+e.deltaY*.005));
+        if(e.preventDefault)e.preventDefault();
+      },{passive:false});
       function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
       addEventListener('resize',resize);resize();
-      document.querySelectorAll('.fb').forEach(function(b){
-        b.addEventListener('click',function(){
-          var f=+b.dataset.f;pos.set(0,f*FH+PH,15);vel.set(0,0,0);curFloor=f;
-          document.querySelectorAll('.fb').forEach(function(x){x.classList.toggle('on',+x.dataset.f===f)});
-        });
+      document.querySelectorAll('.fb').forEach(function(button){
+        button.addEventListener('click',function(){teleportFloor(+button.dataset.f);});
       });
+      setFloorButtons(curFloor);
+
+      // Touch devices can move with a virtual stick and orbit by dragging the scene.
+      var stick=document.getElementById('stick'),knob=document.getElementById('knob'),stickId=null;
+      function moveStick(e){
+        var rect=stick.getBoundingClientRect(),radius=Math.min(rect.width,rect.height)*.34;
+        var x=e.clientX-(rect.left+rect.width/2),y=e.clientY-(rect.top+rect.height/2),length=Math.hypot(x,y);
+        if(length>radius){x=x/length*radius;y=y/length*radius;}
+        touchMoveX=x/radius;touchMoveY=y/radius;knob.style.transform='translate('+x+'px,'+y+'px)';
+      }
+      stick.addEventListener('pointerdown',function(e){
+        if(!started||stickId!==null)return;
+        stickId=e.pointerId;if(stick.setPointerCapture)stick.setPointerCapture(e.pointerId);moveStick(e);
+        if(e.preventDefault)e.preventDefault();
+      });
+      stick.addEventListener('pointermove',function(e){if(e.pointerId===stickId)moveStick(e);});
+      function releaseStick(e){
+        if(e.pointerId!==stickId)return;
+        stickId=null;touchMoveX=touchMoveY=0;knob.style.transform='translate(0,0)';
+      }
+      stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);
+      var runButton=document.getElementById('touch-run');
+      runButton.addEventListener('pointerdown',function(e){
+        if(!started)return;touchRunning=true;runButton.classList.toggle('active',true);
+        if(runButton.setPointerCapture)runButton.setPointerCapture(e.pointerId);if(e.preventDefault)e.preventDefault();
+      });
+      function stopRunning(){touchRunning=false;runButton.classList.toggle('active',false);}
+      runButton.addEventListener('pointerup',stopRunning);runButton.addEventListener('pointercancel',stopRunning);
+      document.getElementById('touch-jump').addEventListener('pointerdown',function(e){
+        if(started)jumpRequested=true;if(e.preventDefault)e.preventDefault();
+      });
+      var lookId=null,lookX=0,lookY=0;
+      renderer.domElement.addEventListener('pointerdown',function(e){
+        if(!started||e.pointerType!=='touch'||lookId!==null)return;
+        lookId=e.pointerId;lookX=e.clientX;lookY=e.clientY;
+        if(renderer.domElement.setPointerCapture)renderer.domElement.setPointerCapture(e.pointerId);
+        if(e.preventDefault)e.preventDefault();
+      });
+      renderer.domElement.addEventListener('pointermove',function(e){
+        if(e.pointerId!==lookId)return;
+        orbit(e.clientX-lookX,e.clientY-lookY);lookX=e.clientX;lookY=e.clientY;
+      });
+      function stopLooking(e){if(e.pointerId===lookId)lookId=null;}
+      renderer.domElement.addEventListener('pointerup',stopLooking);renderer.domElement.addEventListener('pointercancel',stopLooking);
     }
 
     function collides(x,z,yB,yT){
@@ -502,11 +752,12 @@ function init(){
       // Allow a small step up, but never snap the player to floors above them.
       var best=-999,maxY=feetY+.5;
       for(var i=0;i<floors.length;i++){var f=floors[i];
-        if(x>=f.minX&&x<=f.maxX&&z>=f.minZ&&z<=f.maxZ&&f.y<=maxY&&f.y>best-.1){
+        if(x>=f.minX&&x<=f.maxX&&z>=f.minZ&&z<=f.maxZ&&!inHoles(x,z,f.holes)&&f.y<=maxY&&f.y>best-.1){
           var onS=false;
           for(var j=0;j<stairs.length;j++){var st=stairs[j];
             if(x>=st.minX&&x<=st.maxX&&z>=st.minZ&&z<=st.maxZ){
-              var p=Math.max(0,Math.min(1,(st.z+st.td/2-z)/st.td));
+              var p=Math.max(0,Math.min(1,(z-(st.z-st.td/2))/st.td));
+              if(!st.ascending)p=1-p;
               var sy=st.by+p*(st.ty-st.by);
               if(sy<=maxY&&sy>best){best=sy;onS=true;}
             }
@@ -519,74 +770,166 @@ function init(){
       if(!collides(nx,pos.z,yB,yT))pos.x=nx;
       if(!collides(pos.x,nz,yB,yT))pos.z=nz;
     }
+
+    // Clip the camera's line of sight against collision walls and floor/ceiling planes.
+    // It moves in immediately near obstacles and eases back out in open spaces.
+    function rayBox(origin,dir,limit,w){
+      var enter=0,exit=limit,pad=.12;
+      var starts=[origin.x,origin.y,origin.z],directions=[dir.x,dir.y,dir.z];
+      var mins=[w.minX-pad,w.minY-pad,w.minZ-pad],maxs=[w.maxX+pad,w.maxY+pad,w.maxZ+pad];
+      for(var i=0;i<3;i++){
+        if(Math.abs(directions[i])<.000001){if(starts[i]<mins[i]||starts[i]>maxs[i])return null;}
+        else{
+          var a=(mins[i]-starts[i])/directions[i],b=(maxs[i]-starts[i])/directions[i];
+          if(a>b){var tmp=a;a=b;b=tmp;}
+          enter=Math.max(enter,a);exit=Math.min(exit,b);if(enter>exit)return null;
+        }
+      }
+      return enter;
+    }
+    function cameraLimit(origin,dir,distance){
+      var limit=distance;
+      var obstacles=walls.concat(cameraObstacles);
+      for(var i=0;i<obstacles.length;i++){
+        var hit=rayBox(origin,dir,limit,obstacles[i]);
+        if(hit!==null)limit=Math.min(limit,Math.max(.22,hit-.16));
+      }
+      if(Math.abs(dir.y)>.000001){
+        var planes=floors.concat(cameraCeilings);
+        for(var j=0;j<planes.length;j++){
+          var plane=planes[j],t=(plane.y-origin.y)/dir.y;
+          if(t>0&&t<limit){
+            var x=origin.x+dir.x*t,z=origin.z+dir.z*t;
+            if(x>=plane.minX&&x<=plane.maxX&&z>=plane.minZ&&z<=plane.maxZ&&!inHoles(x,z,plane.holes))limit=Math.max(.22,t-.16);
+          }
+        }
+      }
+      return limit;
+    }
+    function updateCamera(dt,snap){
+      var target=new THREE.Vector3(pos.x,pos.y-PH+1.22,pos.z);
+      function directionAt(angle){var cp=Math.cos(angle);return new THREE.Vector3(Math.sin(yaw)*cp,Math.sin(angle),Math.cos(yaw)*cp);}
+      var preferred=pitch,autoRaised=false,straightLimit=cameraLimit(target,directionAt(pitch),zoom);
+      // Looking a little farther down lets the camera see over stairs instead of getting trapped in them.
+      if(straightLimit<2.4&&pitch<.8){
+        var raisedLimit=cameraLimit(target,directionAt(.8),zoom);
+        if(raisedLimit>straightLimit+.35){preferred=.8;autoRaised=true;}
+      }
+      if(snap)cameraPitch=preferred;else cameraPitch+=(preferred-cameraPitch)*(1-Math.exp(-dt*10));
+      var direction=directionAt(cameraPitch),safe=cameraLimit(target,direction,zoom);
+      if(autoRaised)safe=Math.min(safe,4);
+      if(snap||safe<cameraDistance)cameraDistance=safe;
+      else cameraDistance+=(safe-cameraDistance)*(1-Math.exp(-dt*7));
+      camera.position.copy(target).addScaledVector(direction,cameraDistance);
+      camera.lookAt(target);
+      // Fade the student when a wall forces the camera very close to the character.
+      var opacity=Math.max(.15,Math.min(1,(cameraDistance-.55)/1.2));
+      avatar.visible=cameraDistance>.35;
+      for(var i=0;i<avatarParts.materials.length;i++)avatarParts.materials[i].opacity=opacity;
+    }
+
+    function areaName(x,z){
+      if(x>=-69&&x<=-41&&z>=18&&z<=38)return 'Pre-Primary Block';
+      if(x>=44&&x<=72&&z>=7.5&&z<=42.5)return 'Auditorium';
+      if(x>=-57&&x<=-43&&z>=-24&&z<=-12)return 'Cafeteria';
+      if(x>=25&&x<=95&&z>=-105&&z<=-15)return 'Sports Field';
+      if(Math.abs(x)<=28&&z>=-8&&z<=24)return 'Main Building';
+      if(Math.abs(x)<15&&z>=46&&z<=76)return 'Fountain Plaza';
+      if(z>=102&&Math.abs(x)<20)return 'Main Gate';
+      return 'Campus Grounds';
+    }
+    function updateDiscovery(){
+      document.getElementById('discovered').textContent=discoveredCount+' / '+rooms.length;
+      document.getElementById('progress').style.width=(rooms.length?discoveredCount/rooms.length*100:0)+'%';
+    }
     function checkRooms(){
       var inR=null;
       for(var i=0;i<rooms.length;i++){var r=rooms[i];var fy=r.floor*FH;
         if(pos.x>=r.x-r.w/2&&pos.x<=r.x+r.w/2&&pos.z>=r.z-r.d/2&&pos.z<=r.z+r.d/2&&Math.abs(pos.y-(fy+PH))<1.5){inR=r;break;}
       }
-      if(inR!==curRoom){curRoom=inR;
-        if(inR){document.getElementById('loc').textContent=inR.name;
+      if(inR!==curRoom){
+        curRoom=inR;
+        if(inR){
+          var isNew=!discovered[inR.name];
+          if(isNew){discovered[inR.name]=true;discoveredCount++;updateDiscovery();}
+          document.getElementById('room-kicker').textContent=isNew?'Room discovered':'Now exploring';
           document.getElementById('rn').textContent=inR.name;document.getElementById('rd').textContent=inR.desc;
-          document.getElementById('ri').style.display='block';clearTimeout(window._t);
-          window._t=setTimeout(function(){document.getElementById('ri').style.display='none'},5000);
-        }else document.getElementById('loc').textContent='Campus';
+          document.getElementById('ri').style.display='block';clearTimeout(roomTimer);
+          roomTimer=setTimeout(function(){document.getElementById('ri').style.display='none';},5000);
+        }else document.getElementById('ri').style.display='none';
       }
+      var name=inR?inR.name:areaName(pos.x,pos.z),loc=document.getElementById('loc');
+      if(loc.textContent!==name)loc.textContent=name;
     }
     function updFloor(){
       var y=pos.y-PH,nf=0;
       if(y<-2)nf=-1;else if(y>2&&y<6)nf=1;else if(y>=6)nf=2;
-      if(nf!==curFloor){curFloor=nf;document.querySelectorAll('.fb').forEach(function(b){b.classList.toggle('on',+b.dataset.f===nf)});}
+      if(nf!==curFloor){curFloor=nf;setFloorButtons(nf);}
     }
     function minimap(){
-      var c=document.getElementById('mmc'),ctx=c.getContext('2d'),s=140,sc=.38;
-      ctx.fillStyle='#7cb342';ctx.fillRect(0,0,s,s);
-      ctx.fillStyle='#f5f5dc';ctx.fillRect(s/2-28*sc,s/2-16*sc+8*sc,56*sc,32*sc);
-      ctx.fillStyle='#fff8e1';ctx.fillRect(s/2-69*sc,s/2+18*sc,28*sc,20*sc);
-      ctx.fillStyle='#eceff1';ctx.fillRect(s/2+44*sc,s/2+15*sc,28*sc,35*sc);
-      ctx.fillStyle='#4caf50';ctx.fillRect(s/2+32*sc,s/2-72*sc,70*sc,90*sc);
-      var px=s/2+pos.x*sc,pz=s/2-pos.z*sc+35*sc;
-      ctx.fillStyle='#f00';ctx.beginPath();ctx.arc(px,pz,3,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#f00';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(px-Math.sin(yaw)*7,pz+Math.cos(yaw)*7);ctx.stroke();
+      var c=document.getElementById('mmc'),ctx=c.getContext('2d'),s=150,sc=.56;
+      ctx.fillStyle='#294e3d';ctx.fillRect(0,0,s,s);
+      function rect(x,z,w,d,color){ctx.fillStyle=color;ctx.fillRect(s/2+x*sc,s/2+z*sc,w*sc,d*sc);}
+      rect(-115,-115,230,230,'#44745a');
+      rect(25,-105,70,90,'#72a96c');
+      rect(-70,-41,18,22,'#b77650');
+      rect(-3,24,6,70,'#b4af94');
+      rect(-28,-8,56,32,'#e6d9b9');
+      rect(-69,18,28,20,'#e5ce9f');
+      rect(44,7.5,28,35,'#cbd4c7');
+      rect(-57,-24,14,12,'#e7d6b9');
+      ctx.fillStyle='#7fb9c7';ctx.beginPath();ctx.arc(s/2,s/2+60*sc,3,0,Math.PI*2);ctx.fill();
+      var px=s/2+pos.x*sc,pz=s/2+pos.z*sc,dx=-Math.sin(avatar.rotation.y),dz=-Math.cos(avatar.rotation.y);
+      ctx.strokeStyle='#fff3c9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(px+dx*8,pz+dz*8);ctx.stroke();
+      ctx.fillStyle='#f2ce70';ctx.beginPath();ctx.arc(px,pz,3.5,0,Math.PI*2);ctx.fill();
     }
 
     function animate(){
       requestAnimationFrame(animate);
       var t=performance.now(),dt=Math.min((t-lastT)/1000,.05);lastT=t;
-      if(started&&document.pointerLockElement){
-        var sp=(keys['ShiftLeft']||keys['ShiftRight'])?RSPD:WSPD;
-        var fwd=(keys['KeyW']||keys['ArrowUp']?1:0)-(keys['KeyS']||keys['ArrowDown']?1:0);
-        var str=(keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0);
-        var fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
-        vel.y-=G*dt;
-        var dx=(fx*fwd+rx*str)*sp*dt,dz=(fz*fwd+rz*str)*sp*dt;
+      for(var drop=0;drop<waterDrops.length;drop++){
+        var phase=(t*.00055+drop/waterDrops.length)%1,angle=drop*Math.PI*2/waterDrops.length,radius=.18+phase*1.45;
+        waterDrops[drop].position.set(Math.cos(angle)*radius,.85+Math.sin(phase*Math.PI)*1.35,60+Math.sin(angle)*radius);
+      }
+      var oldX=pos.x,oldZ=pos.z,running=false;
+      if(started){
+        running=!!(keys.ShiftLeft||keys.ShiftRight||touchRunning);
+        var fwd=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-touchMoveY;
+        var str=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+touchMoveX;
+        var magnitude=Math.hypot(fwd,str);if(magnitude>1){fwd/=magnitude;str/=magnitude;}
+        var fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),speed=running?RSPD:WSPD;
         var yB=pos.y-PH,yT=pos.y+.2;
-        tryMove(pos.x+dx,pos.z+dz,yB,yT);
-        pos.y+=vel.y*dt;
+        tryMove(pos.x+(fx*fwd+rx*str)*speed*dt,pos.z+(fz*fwd+rz*str)*speed*dt,yB,yT);
+        var wasGrounded=grounded;
+        vel.y-=G*dt;pos.y+=vel.y*dt;
         var fY=floorAt(pos.x,pos.z,yB);
-        if(pos.y-PH<fY+.01){pos.y=fY+PH;vel.y=0;grounded=true;}
-        if(keys['Space']&&grounded){vel.y=JV;grounded=false;}
-        if(pos.y<-15){pos.set(0,PH,70);vel.set(0,0,0);}
+        var followStep=wasGrounded&&fY<=yB&&yB-fY<.5;
+        if(vel.y<=0&&(pos.y-PH<fY+.01||followStep)){pos.y=fY+PH;vel.y=0;grounded=true;}else grounded=false;
+        if(jumpRequested&&grounded){vel.y=JV;grounded=false;}
+        jumpRequested=false;
+        if(pos.y<-15){resetPlayer();oldX=pos.x;oldZ=pos.z;}
         checkRooms();updFloor();
       }
-      camera.position.copy(pos);
-      camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
-      minimap();renderer.render(scene,camera);
+      updateAvatar(dt,pos.x-oldX,pos.z-oldZ,running);
+      updateCamera(dt,false);minimap();renderer.render(scene,camera);
     }
 
     // ============ INIT ============
     scene=new THREE.Scene();
-    scene.background=new THREE.Color(0x87CEEB);
-    scene.fog=new THREE.Fog(0x87CEEB,70,300);
-    camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,500);
-    camera.position.copy(pos);
+    scene.background=new THREE.Color(0xb5d9e6);
+    scene.fog=new THREE.Fog(0xb5d9e6,90,300);
+    camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.08,500);
     renderer=new THREE.WebGLRenderer({antialias:true});
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
     renderer.setSize(innerWidth,innerHeight);
-    renderer.setClearColor(0x87CEEB);
+    renderer.setClearColor(0xb5d9e6);
+    renderer.outputEncoding=THREE.LinearEncoding;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure=1;
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     document.getElementById('cv').appendChild(renderer.domElement);
-    build();setup();
+    build();batchStaticGeometry();avatar=createAvatar();updateAvatar(0,0,0,false);updateCamera(0,true);updateDiscovery();setup();
     setTimeout(function(){var l=document.getElementById('load');if(l){l.style.opacity='0';setTimeout(function(){l.style.display='none'},600);}},800);
     animate();
   }catch(e){
