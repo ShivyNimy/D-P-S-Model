@@ -171,17 +171,107 @@ test('the main facade has the reference-inspired roofline, piers and window rows
   }
 });
 
+test('room and outdoor floor finishes never overlap at the same height', () => {
+  const samples = [
+    // Room floors used to overlap the larger corridor slab on all three levels.
+    ['ground-floor classroom', -15.11, 11.27, 0, 0xd2b48c],
+    ['first-floor laboratory', 15.1, 11.27, 4, 0xd2b48c],
+    ['second-floor dance room', 14.37, 2.83, 8, 0xdeb887],
+    ['basement storage', -14.1, -3.43, -4, 0x555555],
+    ['basement hall', 1.23, 10.42, -4, 0x555555],
+    ['pre-primary activity room', -62.1, 24.3, 0, 0xd2b48c],
+    ['pre-primary classroom', -47.17, 24.31, 0, 0xd2b48c],
+    ['first-floor corridor', 0.23, 15.2, 4, 0xe8dcc8],
+    ['overlapping sports fields', 60.7, -90.3, 0, 0x8bc34a],
+    ['football field', 40.4, -90.3, 0, 0x4caf50],
+    ['plaza and footpath', 0.73, 50.4, 0, 0xc9a96a],
+    ['approach to plaza', 0.73, 45.3, 0, 0xd4c4a8],
+    ['left edge of path junction', -2.4, 48.25, 0, 0xd4c4a8],
+    ['left edge of plaza junction', -2.4, 48.4, 0, 0xc9a96a],
+    ['right edge of path junction', 2.4, 48.25, 0, 0xd4c4a8],
+    ['right edge of plaza junction', 2.4, 48.4, 0, 0xc9a96a],
+  ];
+  for (let floor = 0; floor < 3; floor++) {
+    for (let row = 0; row < 6; row++) {
+      const z = -3.37 + row * 5;
+      samples.push([`floor ${floor} west room ${row}`, -14.43, z, floor * 4, 0xd2b48c]);
+      const eastColor = floor === 2 && row === 0 ? 0xc8b898 : floor === 2 && row === 1 ? 0xdeb887 : 0xd2b48c;
+      samples.push([`floor ${floor} east room ${row}`, 14.37, z, floor * 4, eastColor]);
+      const corridorColor = floor === 0 && z > 20 ? 0xd4c4a8 : 0xe8dcc8;
+      samples.push([`floor ${floor} corridor ${row}`, 0.23, z, floor * 4, corridorColor]);
+    }
+  }
+  for (const instancing of [false, true]) {
+    const campus = createCampus({ instancing });campus.scene.updateMatrixWorld(true);
+    const surfaces = campus.scene.children.filter(object => ['PlaneGeometry', 'ShapeGeometry', 'CircleGeometry'].includes(object.geometry?.type));
+    for (const [label, x, z, y, color] of samples) {
+      const ray = new three.Raycaster(new three.Vector3(x, y + 0.15, z), new three.Vector3(0, -1, 0), 0, 0.2);
+      const unique = new Map();
+      for (const hit of ray.intersectObjects(surfaces)) {
+        const key = `${hit.object.id}:${hit.instanceId ?? ''}`;
+        unique.set(key, hit);
+      }
+      const hits = [...unique.values()].sort((a, b) => b.point.y - a.point.y);
+      assert.ok(hits.length, `${label} should have a visible floor`);
+      assert.equal(hits[0].object.material.color.getHex(), color, `${label} should retain its intended finish`);
+      for (let i = 1; i < hits.length; i++) {
+        assert.ok(Math.abs(hits[i - 1].point.y - hits[i].point.y) > 1e-5,
+          `${label} has coplanar surfaces with colors ${hits[i - 1].object.material.color.getHexString()} and ${hits[i].object.material.color.getHexString()} (instancing=${instancing})`);
+      }
+    }
+  }
+});
+
+test('no visible floor patches share the same area and height', () => {
+  const campus = createCampus({ instancing: false });campus.scene.updateMatrixWorld(true);
+  const levels = [-3.99, 0, 0.01, 0.02, 0.03, 4.01, 8.01];
+  const patches = campus.scene.children.flatMap(object => {
+    if (!['PlaneGeometry', 'ShapeGeometry', 'CircleGeometry'].includes(object.geometry?.type)) return [];
+    const normal = new three.Vector3(0, 0, 1).transformDirection(object.matrixWorld);
+    if (normal.y < 0.9999) return [];
+    object.geometry.computeBoundingBox();
+    const bounds = object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld);
+    if (!levels.some(y => Math.abs(bounds.min.y - y) < 1e-5)) return [];
+    return [{ object, bounds }];
+  });
+  for (let i = 0; i < patches.length; i++) {
+    for (let j = i + 1; j < patches.length; j++) {
+      const a = patches[i], b = patches[j];
+      if (Math.abs(a.bounds.min.y - b.bounds.min.y) > 1e-5) continue;
+      const x1 = Math.max(a.bounds.min.x, b.bounds.min.x), x2 = Math.min(a.bounds.max.x, b.bounds.max.x);
+      const z1 = Math.max(a.bounds.min.z, b.bounds.min.z), z2 = Math.min(a.bounds.max.z, b.bounds.max.z);
+      if (x2 - x1 < 0.001 || z2 - z1 < 0.001) continue;
+      // A circular or cut-out shape can have overlapping bounding boxes without
+      // overlapping geometry, so raycast several points in their intersection.
+      for (const fx of [0.17, 0.43, 0.73]) for (const fz of [0.19, 0.47, 0.79]) {
+        const ray = new three.Raycaster(new three.Vector3(x1 + (x2 - x1) * fx, a.bounds.min.y + 0.1, z1 + (z2 - z1) * fz), new three.Vector3(0, -1, 0), 0, 0.2);
+        assert.ok(!ray.intersectObject(a.object).length || !ray.intersectObject(b.object).length,
+          `coplanar floor surfaces overlap at level ${a.bounds.min.y}`);
+      }
+    }
+  }
+});
+
 test('stairs have matching openings in floors and ceilings', () => {
-  const campus = createCampus();
-  const floor = campus.scene.children.find(item => item.geometry?.type === 'ShapeGeometry' && Math.abs(item.position.y - 4.01) < 1e-6);
-  const ceiling = campus.scene.children.find(item => item.geometry?.type === 'ShapeGeometry' && Math.abs(item.position.y - 3.98) < 1e-6);
-  assert.ok(floor && ceiling, 'the first-floor slab and ceiling should have cutouts');
-  campus.scene.updateMatrixWorld(true);
-  const hit = (mesh, x, z, y, dy) => new three.Raycaster(new three.Vector3(x, y, z), new three.Vector3(0, dy, 0)).intersectObject(mesh).length;
-  assert.equal(hit(floor, 5, 11, 4.2, -1), 0, 'stairs should not be covered by the floor');
-  assert.equal(hit(ceiling, 5, 11, 3.8, 1), 0, 'stairs should not be covered by the ceiling');
-  assert.ok(hit(floor, 0, 15, 4.2, -1) > 0, 'the rest of the floor remains solid');
-  assert.ok(hit(ceiling, 0, 15, 3.8, 1) > 0, 'the rest of the ceiling remains solid');
+  for (const instancing of [false, true]) {
+    const campus = createCampus({ instancing });campus.scene.updateMatrixWorld(true);
+    const hit = (mesh, x, z, y, dy) => new three.Raycaster(new three.Vector3(x, y, z), new three.Vector3(0, dy, 0)).intersectObject(mesh).length;
+    const floorHit = (x, z, y) => {
+      const ray = new three.Raycaster(new three.Vector3(x, y + 0.2, z), new three.Vector3(0, -1, 0), 0, 0.3);
+      return ray.intersectObjects(campus.scene.children, true).some(item => Math.abs(item.point.y - (y + 0.01)) < 1e-5);
+    };
+    for (const [y, x, z] of [[0, -6, 15.2], [4, 5, 11], [8, 5, 11]]) {
+      const ceiling = campus.scene.children.find(item => item.geometry?.type === 'ShapeGeometry' && Math.abs(item.position.y - (y - 0.02)) < 1e-6);
+      assert.ok(ceiling, `ceiling below level ${y} should have a stair cutout`);
+      assert.equal(floorHit(x, z, y), false, `stairs should not be covered by the floor at ${y}`);
+      assert.equal(hit(ceiling, x, z, y - 0.2, 1), 0, `stairs should not be covered by the ceiling at ${y}`);
+      assert.equal(floorHit(0, 15, y), true, `the rest of the floor remains solid at ${y}`);
+      assert.ok(hit(ceiling, 0, 15, y - 0.2, 1) > 0, `the rest of the ceiling remains solid at ${y}`);
+    }
+    const ground = campus.scene.children.find(item => item.geometry?.type === 'ShapeGeometry' && Math.abs(item.position.y) < 1e-6 && item.material.color.getHex() === 0x7cb342);
+    assert.ok(ground);
+    assert.equal(hit(ground, -6, 15.2, 0.2, -1), 0, 'ground below the entrance should leave the basement stairs open');
+  }
 });
 
 test('open doorways do not obscure the third-person camera', () => {
