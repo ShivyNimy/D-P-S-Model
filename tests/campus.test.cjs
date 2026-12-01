@@ -155,6 +155,22 @@ test('the entire campus builds, including correctly placed room ceilings', () =>
   closeTo(plaza.rotation.x, -Math.PI / 2);
 });
 
+test('the main facade has the reference-inspired roofline, piers and window rows', () => {
+  const campus = createCampus({ instancing: false });
+  assert.ok(campus.scene.getObjectByName('main-school-sign'));
+  assert.ok(campus.labels.includes('DELHI PUBLIC SCHOOL FIROZABAD'));
+  const roof = campus.scene.getObjectByName('main-building-roof');
+  assert.ok(roof && roof.scale.x > 56 && roof.position.y > 12);
+  assert.equal(campus.scene.children.filter(object => object.name === 'main-building-pier').length, 9);
+  const frontWindows = campus.scene.children.filter(object => object.name === 'campus-window' && Math.abs(object.position.z - 24.3) < .001);
+  assert.equal(frontWindows.filter(object => object.position.y === 2).length, 12);
+  assert.equal(frontWindows.filter(object => object.position.y === 6).length, 17);
+  assert.equal(frontWindows.filter(object => object.position.y === 10).length, 17);
+  for (const stage of campus.scene.children.filter(object => object.material?.color?.getHex() === 0x8b4513)) {
+    assert.ok(stage.position.z + stage.scale.z / 2 < 24, 'interior stages should not stick through the facade');
+  }
+});
+
 test('stairs have matching openings in floors and ceilings', () => {
   const campus = createCampus();
   const floor = campus.scene.children.find(item => item.geometry?.type === 'ShapeGeometry' && Math.abs(item.position.y - 4.01) < 1e-6);
@@ -162,10 +178,24 @@ test('stairs have matching openings in floors and ceilings', () => {
   assert.ok(floor && ceiling, 'the first-floor slab and ceiling should have cutouts');
   campus.scene.updateMatrixWorld(true);
   const hit = (mesh, x, z, y, dy) => new three.Raycaster(new three.Vector3(x, y, z), new three.Vector3(0, dy, 0)).intersectObject(mesh).length;
-  assert.equal(hit(floor, 6, 11, 4.2, -1), 0, 'stairs should not be covered by the floor');
-  assert.equal(hit(ceiling, 6, 11, 3.8, 1), 0, 'stairs should not be covered by the ceiling');
+  assert.equal(hit(floor, 5, 11, 4.2, -1), 0, 'stairs should not be covered by the floor');
+  assert.equal(hit(ceiling, 5, 11, 3.8, 1), 0, 'stairs should not be covered by the ceiling');
   assert.ok(hit(floor, 0, 15, 4.2, -1) > 0, 'the rest of the floor remains solid');
   assert.ok(hit(ceiling, 0, 15, 3.8, 1) > 0, 'the rest of the ceiling remains solid');
+});
+
+test('open doorways do not obscure the third-person camera', () => {
+  const campus = createCampus();campus.scene.updateMatrixWorld(true);
+  const openings = [
+    [[6.6, 5.25, 11.5], [1, 0, 0]],     // east-side room
+    [[-8.5, 1.25, 11.5], [-1, 0, 0]],   // west-side room
+    [[-55, 1.25, 39], [0, 0, -1]],     // pre-primary entrance
+    [[58, 1.25, 44], [0, 0, -1]],      // auditorium entrance
+  ];
+  for (const [origin, direction] of openings) {
+    const ray = new three.Raycaster(new three.Vector3(...origin), new three.Vector3(...direction), 0.01, 3);
+    assert.equal(ray.intersectObjects(campus.scene.children, true).length, 0, `doorway at ${origin} should be clear`);
+  }
 });
 
 test('static geometry is batched where available, with a WebGL1 fallback', () => {
@@ -307,7 +337,122 @@ test('players can discover rooms on each above-ground floor', () => {
   assert.equal(campus.elements.discovered.textContent, '3 / 41', 'revisiting does not double-count');
 });
 
-test('the camera stays inside the room when a wall blocks its view', () => {
+test('all 41 rooms can be discovered in one visit', () => {
+  const campus = createCampus();campus.context.begin();
+  const walk = (key, frames) => {
+    campus.document.dispatch('keydown', { code: key });
+    for (let i = 0; i < frames; i++) campus.step();
+    campus.document.dispatch('keyup', { code: key });
+  };
+  const plans = [
+    [['Nursery-A', 'Nursery-B', 'Prep', 'KG-A', 'KG-B', 'Class I-A'], ['Physics Lab', 'Chemistry Lab', 'Biology Lab', 'Wellness Clinic', 'Admin Office', 'Principal']],
+    [['Class II-A', 'Class III-A', 'Class IV-A', 'Class V-A', 'Class VI-A', 'Class VII-A'], ['Computer Lab', 'Maths Lab', 'AR/VR Lab', 'Robotics Lab', 'Staff Room', 'Conference']],
+    [['Class VIII-A', 'Class IX-A', 'Class X-A', 'Class XI-Sci', 'Class XII-Sci', 'Class XII-Com'], ['Library', 'Dance Room', 'Music Room', 'Art Room', 'Sr Staff Room', 'AV Room']],
+  ];
+  for (let floor = 0; floor < plans.length; floor++) {
+    for (let side = 0; side < 2; side++) {
+      for (let row = 0; row < 6; row++) {
+        campus.buttons.find(item => +item.dataset.f === floor).dispatch('click');
+        if (floor === 0 && side === 0 && row === 4) {
+          // Approach KG-B around the basement stairwell.
+          walk('KeyS', 44);walk('KeyA', 112);walk('KeyW', 25);walk('KeyA', 80);
+        } else if (side === 1 && row === 3) {
+          // Approach the room beside the main stairwell from its outer passage.
+          walk('KeyD', 90);walk('KeyW', 44);walk('KeyD', 90);
+        } else {
+          const z = -3.5 + row * 5;
+          walk(z < 15 ? 'KeyW' : 'KeyS', Math.round(Math.abs(15 - z) / 0.08));
+          walk(side === 0 ? 'KeyA' : 'KeyD', 170);
+        }
+        assert.equal(campus.elements.loc.textContent, plans[floor][side][row], `floor ${floor}, row ${row} at ${campus.player.position.toArray()}`);
+        closeTo(campus.player.position.y, floor * 4);
+      }
+    }
+  }
+  assert.equal(campus.elements.discovered.textContent, '36 / 41');
+  campus.buttons.find(item => +item.dataset.f === -1).dispatch('click');
+  assert.equal(campus.elements.loc.textContent, 'Multipurpose Hall');
+  walk('KeyW', 87);walk('KeyA', 112);walk('KeyW', 113);walk('KeyA', 35);
+  assert.equal(campus.elements.loc.textContent, 'Storage');
+  walk('KeyD', 35);walk('KeyS', 175);walk('KeyA', 35);
+  assert.equal(campus.elements.loc.textContent, 'Server Room');
+  assert.equal(campus.elements.discovered.textContent, '39 / 41');
+  campus.document.dispatch('keydown', { code: 'KeyR' });
+  walk('KeyA', 688);walk('KeyW', 594);walk('KeyD', 100);
+  assert.equal(campus.elements.loc.textContent, 'PP Classroom');
+  walk('KeyA', 225);
+  assert.equal(campus.elements.loc.textContent, 'PP Activity Room');
+  assert.equal(campus.elements.discovered.textContent, '41 / 41');
+});
+
+test('the east-side rooms beside the stairs remain reachable on every floor', () => {
+  const campus = createCampus();campus.context.begin();
+  const walk = (key, frames) => {
+    campus.document.dispatch('keydown', { code: key });
+    for (let i = 0; i < frames; i++) campus.step();
+    campus.document.dispatch('keyup', { code: key });
+  };
+  for (const [floor, room] of [[0, 'Wellness Clinic'], [1, 'Robotics Lab'], [2, 'Art Room']]) {
+    campus.buttons.find(item => +item.dataset.f === floor).dispatch('click');
+    // Walk around the stair opening before approaching the door.
+    walk('KeyD', 90);walk('KeyW', 44);walk('KeyD', 90);
+    assert.equal(campus.elements.loc.textContent, room, `floor ${floor} at ${campus.player.position.toArray()}`);
+    closeTo(campus.player.position.y, floor * 4);
+  }
+});
+
+test('upper-floor corridors reach rooms at the north end', () => {
+  const campus = createCampus();campus.context.begin();
+  const walk = (key, frames) => {
+    campus.document.dispatch('keydown', { code: key });
+    for (let i = 0; i < frames; i++) campus.step();
+    campus.document.dispatch('keyup', { code: key });
+  };
+  for (const [floor, left, right] of [[1, 'Class II-A', 'Computer Lab'], [2, 'Class VIII-A', 'Library']]) {
+    campus.buttons.find(item => +item.dataset.f === floor).dispatch('click');
+    walk('KeyW', 231);walk('KeyA', 170);
+    assert.equal(campus.elements.loc.textContent, left, `floor ${floor} at ${campus.player.position.toArray()}`);
+    closeTo(campus.player.position.y, floor * 4);
+    campus.buttons.find(item => +item.dataset.f === floor).dispatch('click');
+    walk('KeyW', 231);walk('KeyD', 170);
+    assert.equal(campus.elements.loc.textContent, right, `floor ${floor} at ${campus.player.position.toArray()}`);
+    closeTo(campus.player.position.y, floor * 4);
+  }
+});
+
+test('both pre-primary rooms open onto their central corridor', () => {
+  const campus = createCampus();campus.context.begin();
+  const walk = (key, frames) => {
+    campus.document.dispatch('keydown', { code: key });
+    for (let i = 0; i < frames; i++) campus.step();
+    campus.document.dispatch('keyup', { code: key });
+  };
+  walk('KeyA', 688);walk('KeyW', 594);walk('KeyD', 100);
+  assert.equal(campus.elements.loc.textContent, 'PP Classroom', `at ${campus.player.position.toArray()}`);
+  walk('KeyA', 225);
+  assert.equal(campus.elements.loc.textContent, 'PP Activity Room', `at ${campus.player.position.toArray()}`);
+  assert.equal(campus.elements.discovered.textContent, '2 / 41');
+});
+
+test('the camera keeps the student in view while crossing a doorway', () => {
+  const campus = createCampus();campus.context.begin();
+  const walk = (key, frames) => {
+    campus.document.dispatch('keydown', { code: key });
+    for (let i = 0; i < frames; i++) campus.step();
+    campus.document.dispatch('keyup', { code: key });
+  };
+  campus.buttons.find(item => +item.dataset.f === 1).dispatch('click');
+  walk('KeyD', 90);walk('KeyW', 42);walk('KeyD', 10);
+  for (let i = 0; i < 20; i++) campus.step();
+  closeTo(campus.player.position.x, 8, 0.01);
+  const target = campus.player.position.clone().add(new three.Vector3(0, 1.22, 0));
+  assert.ok(campus.camera.position.distanceTo(target) > 1.7, 'camera should move to the side instead of into the doorway');
+  assert.ok(campus.camera.position.x > target.x, 'camera should follow the student into the room');
+  assert.equal(campus.player.visible, true);
+  assert.ok(campus.player.getObjectByName('shirt').material.opacity > 0.8);
+});
+
+test('the camera finds an unobstructed view near a room wall', () => {
   const campus = createCampus();campus.context.begin();
   const walk = (key, frames) => {
     campus.document.dispatch('keydown', { code: key });
@@ -315,17 +460,22 @@ test('the camera stays inside the room when a wall blocks its view', () => {
     campus.document.dispatch('keyup', { code: key });
   };
   campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
-  walk('KeyW', 44);walk('KeyA', 150);walk('KeyW', 24);walk('KeyD', 15);
+  walk('KeyW', 44);walk('KeyA', 150);walk('KeyW', 22);walk('KeyD', 15);
   assert.equal(campus.elements.loc.textContent, 'KG-A');
   campus.document.dispatch('pointerlockchange');
   campus.document.dispatch('mousemove', { movementX: 1, movementY: 0 });
   campus.document.dispatch('mousemove', { movementX: -Math.PI / (2 * .0025), movementY: 0 });
   for (let i = 0; i < 10; i++) campus.step();
-  assert.ok(campus.camera.position.x < -10.1, `camera crossed room wall at x=${campus.camera.position.x}`);
+  const target = campus.player.position.clone().add(new three.Vector3(0, 1.22, 0));
+  const toCamera = campus.camera.position.clone().sub(target), distance = toCamera.length();
+  campus.scene.updateMatrixWorld(true);
+  const ray = new three.Raycaster(target, toCamera.normalize(), 0.15, distance);
+  const environment = campus.scene.children.filter(object => object !== campus.player);
+  assert.equal(ray.intersectObjects(environment, true).length, 0, 'no wall should obscure the avatar');
   assert.equal(campus.player.visible, true);
-  assert.ok(campus.player.getObjectByName('shirt').material.opacity < 0.8, 'avatar should fade near the camera');
+  assert.ok(campus.player.getObjectByName('shirt').material.opacity > 0.8, 'the avatar stays visible when a side view is available');
   const staticBatch = campus.scene.children.find(item => item.isInstancedMesh);
-  assert.equal(staticBatch.material.opacity, 1, 'fading the avatar must not fade campus materials');
+  assert.equal(staticBatch.material.opacity, 1, 'camera adjustments must not fade campus materials');
 });
 
 test('the fountain blocks movement but the main entrance is accessible around it', () => {
@@ -350,7 +500,7 @@ test('the main stairs follow the visible steps up to the first floor', () => {
     campus.document.dispatch('keyup', { code: key });
   };
   campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
-  walk('KeyW', 77);walk('KeyD', 75);walk('KeyS', 30);
+  walk('KeyW', 77);walk('KeyD', 62);walk('KeyS', 30);
   const target = campus.player.position.clone().add(new three.Vector3(0, 1.22, 0));
   assert.ok(campus.camera.position.y > target.y + 2, 'camera should raise above the steps');
   assert.ok(campus.camera.position.distanceTo(target) > 2, 'camera should retain a third-person view');
@@ -370,7 +520,7 @@ test('the second flight connects the first and second floors', () => {
     campus.document.dispatch('keyup', { code: key });
   };
   campus.buttons.find(item => +item.dataset.f === 1).dispatch('click');
-  walk('KeyW', 77);walk('KeyD', 75);walk('KeyS', 60);
+  walk('KeyW', 77);walk('KeyD', 62);walk('KeyS', 60);
   assert.ok(campus.player.position.y > 7.5, `should reach the second floor, at ${campus.player.position.toArray()}`);
   walk('KeyW', 65);
   assert.ok(Math.abs(campus.player.position.y - 4) < 0.5, `should descend to the first floor, at ${campus.player.position.toArray()}`);
@@ -390,7 +540,7 @@ test('the basement stairs work in both directions', () => {
   assert.ok(campus.player.position.y > -0.5, `should return to ground, at ${campus.player.position.toArray()}`);
 });
 
-test('players can enter the basement storage room', () => {
+test('players can discover all three basement rooms', () => {
   const campus = createCampus();campus.context.begin();
   campus.buttons.find(item => +item.dataset.f === -1).dispatch('click');campus.step();
   assert.equal(campus.elements.loc.textContent, 'Multipurpose Hall');
@@ -402,7 +552,10 @@ test('players can enter the basement storage room', () => {
   walk('KeyW', 87);walk('KeyA', 112);walk('KeyW', 113);walk('KeyA', 35);
   assert.equal(campus.elements.loc.textContent, 'Storage', `at ${campus.player.position.toArray()}`);
   closeTo(campus.player.position.y, -4);
-  assert.equal(campus.elements.discovered.textContent, '2 / 41');
+  walk('KeyD', 35);walk('KeyS', 175);walk('KeyA', 35);
+  assert.equal(campus.elements.loc.textContent, 'Server Room', `at ${campus.player.position.toArray()}`);
+  closeTo(campus.player.position.y, -4);
+  assert.equal(campus.elements.discovered.textContent, '3 / 41');
 });
 
 test('touch joystick, drag-to-look and jump work without pointer lock', () => {

@@ -1,18 +1,22 @@
 # 🏫 Delhi Public School, Firozabad — 3D Interactive Campus Model
 
-Explore Delhi Public School, Firozabad (Vill. Daulatpur, New By Pass, Bamba Road) in a third-person campus game built with Three.js. Guide a student around the grounds, visit rooms, and discover the campus at your own pace.
+Explore a third-person 3D interpretation of Delhi Public School, Firozabad (Vill. Daulatpur, New By Pass, Bamba Road), built with Three.js. Guide a student around the grounds, visit rooms, and discover the campus at your own pace.
+
+## Reference and accuracy
+
+The main building's exterior is modeled using the [public school photograph in the companion DPS Firozabad site](https://github.com/ShivyNimy/Delhi-Public-School-Firozabad-/blob/main/assets/campus-main.jpg) as a visual reference: its pale flat roofline, three rows of gridded windows, warm vertical piers and central name board are represented in 3D.
+
+The photograph does not show every side, the dimensions or a floor plan. The interiors, room locations, surrounding buildings and grounds therefore remain illustrative, **not a verified exact replica**. Additional photos from all sides and floor plans are needed to match those details accurately.
 
 ## 🎮 Features
 
 ### 🏗️ Buildings (Enterable)
-- **Main School Building** — 3 floors + basement, H-shaped layout with central courtyard/corridor
-  - **Ground Floor**: Nursery to KG classes, Physics Lab, Chemistry Lab, Biology Lab, Wellness Clinic, Admin Office
-  - **First Floor**: Classes I–V, Computer Lab, Mathematics Lab, AR/VR Lab, Robotics Lab, Staff Room
-  - **Second Floor**: Classes VI–XII (including Science & Commerce streams), Library, **Dance Room**, **Music Room**, Art Room, Senior Staff Room
-  - **Basement**: Storage, Multipurpose Examination Hall, Server/IT Room
-- **Pre-Primary Block** — Activity Room, KG Classroom, Art & Craft Room, play area with slide & swings
-- **Auditorium** — 800+ capacity hall with stage, seating, and performance space
-- **Cafeteria** — Dining area with kitchen counter
+- **Main School Building** — three modeled levels and a basement, with representative classrooms, labs, offices, library and activity rooms
+- **Pre-Primary Block** — a classroom and an activity room
+- **Auditorium** — a hall with a stage
+- **Cafeteria** — a separate dining building
+
+These are game spaces; the room allocation and campus layout have not been verified against architectural plans.
 
 ### 🏟️ Outdoor Facilities
 - Football field with goal posts and markings
@@ -26,24 +30,8 @@ Explore Delhi Public School, Firozabad (Vill. Daulatpur, New By Pass, Bamba Road
 - Boundary wall with main gate & guard booth
 - Connecting pathways
 
-### 🎯 Rooms Included
-- ✅ All classrooms (Nursery through Class XII)
-- ✅ Basement (Storage + Multipurpose Hall)
-- ✅ Dance Room (mirrors, barres, sound system)
-- ✅ Music Room (harmonium, tabla, keyboard, seating)
-- ✅ Physics / Chemistry / Biology Labs
-- ✅ Computer Lab (40+ PCs)
-- ✅ Mathematics Lab
-- ✅ AR/VR Lab
-- ✅ Robotics Lab
-- ✅ Library (bookshelves, reading tables)
-- ✅ Art & Craft Room
-- ✅ Staff Rooms
-- ✅ Wellness Room / Clinic
-- ✅ Administrative Office
-- ✅ Auditorium
-- ✅ Cafeteria
-- ✅ Pre-Primary Activity Rooms
+### 🎯 Places to Discover
+The game includes 41 discoverable rooms, including representative classrooms, science and computer labs, library, activity rooms, offices and basement spaces.
 
 ### 🎮 Controls
 | Key | Action |
@@ -102,12 +90,11 @@ The tests use the bundled Three.js library with a mocked renderer and DOM, so no
 - **Classes**: Nursery to Class XII
 
 ## 🎨 Color Scheme
-- Building exterior: Cream/beige with DPS red accents
-- Roof: Dark red
-- Pre-primary block: Warm pastels with colorful accents
-- Corridors: Light tile
-- Classrooms: Warm wood tones
-- Ground: Green lawns, pathways in light stone
+- Main building: Cream walls, sandstone-colored piers and dark window grids
+- Main roof: Pale and flat, based on the available photograph
+- Other buildings: Warm neutrals with colorful accents
+- Corridors and classrooms: Light tile and warm wood tones
+- Ground: Green lawns and light stone pathways
 
 ---
 
