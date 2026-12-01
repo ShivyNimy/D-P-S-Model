@@ -83,13 +83,13 @@ function init(){
     var keys={},vel=new THREE.Vector3();
     var pos=new THREE.Vector3(0,PH,70);
     var yaw=0,pitch=0;
-    var started=false,grounded=false;
+    var started=false,grounded=false,pointerReady=false;
     var walls=[],floors=[],rooms=[],stairs=[];
     var curRoom=null,curFloor=0;
     var lastT=performance.now();
 
     // ---- Materials & geometry helpers ----
-    function M(c,o){o=o||{};return new THREE.MeshStandardMaterial({color:c,roughness:o.roughness!=null?o.roughness:.7,metalness:o.metalness||0,transparent:o.transparent||false,opacity:o.opacity!=null?o.opacity:1,side:o.side});}
+    function M(c,o){o=o||{};return new THREE.MeshStandardMaterial({color:c,roughness:o.roughness!=null?o.roughness:.7,metalness:o.metalness||0,transparent:o.transparent||false,opacity:o.opacity!=null?o.opacity:1,side:o.side!=null?o.side:THREE.FrontSide});}
     function mk(geo,m,x,y,z,rx,ry,rz){
       var me=new THREE.Mesh(geo,m);me.position.set(x,y,z);
       if(rx)me.rotation.x=rx;if(ry)me.rotation.y=ry;if(rz)me.rotation.z=rz;
@@ -167,7 +167,7 @@ function init(){
       pln(35,5,M(0xd4c4a8),45,.02,25,Math.PI/2);
 
       // Fountain plaza
-      mk(new THREE.CircleGeometry(12,24),M(0xc9a96a),0,.02,60);
+      mk(new THREE.CircleGeometry(12,24),M(0xc9a96a),0,.02,60,-Math.PI/2);
       cyl(4,5,.6,12,M(0x9e9e9e,{metalness:.4}),0,.3,60);
       cyl(3.5,3.5,.2,12,M(0x4fc3f7,{transparent:true,opacity:.7}),0,.7,60);
 
@@ -314,7 +314,7 @@ function init(){
       box(dw,dH,.08,M(0x5d4037),corX+(lw?.1:-.1),y+dH/2,cz);
       label(name,corX+(lw?.4:-.4),y+dH+.4,cz,lw?Math.PI/2:-Math.PI/2,Math.min(rd-.5,3.5));
       rooms.push({name:name,desc:desc,x:cx,z:cz,w:rw,d:rd,floor:floor});
-      if(floor<2){var cl2=pln(rw-.1,rd-.1,M(0xffffff),cx,(f+1)*FH-.03,cz);cl2.rotation.x=Math.PI/2;}
+      if(floor<2){var cl2=pln(rw-.1,rd-.1,M(0xffffff),cx,(floor+1)*FH-.03,cz);cl2.rotation.x=Math.PI/2;}
       furnish(type,x1,z1,x2,z2,y,FH,lw,outerX,cx,cz,rw,rd);
     }
 
@@ -468,11 +468,17 @@ function init(){
 
     // ============ PHYSICS & CONTROLS ============
     function setup(){
+      window.begin=function(){
+        var g=document.getElementById('go');if(g)g.style.display='none';
+        started=true;
+        try{renderer.domElement.requestPointerLock();}catch(e){}
+      };
       renderer.domElement.addEventListener('click',function(){if(started)try{renderer.domElement.requestPointerLock();}catch(e){}});
       document.addEventListener('keydown',function(e){keys[e.code]=true;});
       document.addEventListener('keyup',function(e){keys[e.code]=false;});
+      document.addEventListener('pointerlockchange',function(){pointerReady=document.pointerLockElement===renderer.domElement;});
       document.addEventListener('mousemove',function(e){
-        if(document.pointerLockElement!==renderer.domElement)return;
+        if(!pointerReady||document.pointerLockElement!==renderer.domElement)return;
         yaw-=e.movementX*.002;pitch-=e.movementY*.002;
         pitch=Math.max(-Math.PI/2+.05,Math.min(Math.PI/2-.05,pitch));
       });
@@ -488,19 +494,21 @@ function init(){
 
     function collides(x,z,yB,yT){
       for(var i=0;i<walls.length;i++){var w=walls[i];
-        if(x>w.minX-PR&&x<w.maxX+PR&&z>w.minZ-PR&&z<w.maxZ+PR&&yT>w.minY&&yB<w.maxY)return true;
+        // Ignore tiny rounding overlaps with walls on adjacent floors.
+        if(x>w.minX-PR&&x<w.maxX+PR&&z>w.minZ-PR&&z<w.maxZ+PR&&yT>w.minY+.001&&yB<w.maxY-.001)return true;
       }return false;
     }
-    function floorAt(x,z){
-      var best=-999;
+    function floorAt(x,z,feetY){
+      // Allow a small step up, but never snap the player to floors above them.
+      var best=-999,maxY=feetY+.5;
       for(var i=0;i<floors.length;i++){var f=floors[i];
-        if(x>=f.minX&&x<=f.maxX&&z>=f.minZ&&z<=f.maxZ&&f.y>best-.1){
+        if(x>=f.minX&&x<=f.maxX&&z>=f.minZ&&z<=f.maxZ&&f.y<=maxY&&f.y>best-.1){
           var onS=false;
           for(var j=0;j<stairs.length;j++){var st=stairs[j];
             if(x>=st.minX&&x<=st.maxX&&z>=st.minZ&&z<=st.maxZ){
               var p=Math.max(0,Math.min(1,(st.z+st.td/2-z)/st.td));
               var sy=st.by+p*(st.ty-st.by);
-              if(sy>best){best=sy;onS=true;}
+              if(sy<=maxY&&sy>best){best=sy;onS=true;}
             }
           }
           if(!onS&&f.y>best)best=f.y;
@@ -538,7 +546,7 @@ function init(){
       ctx.fillStyle='#4caf50';ctx.fillRect(s/2+32*sc,s/2-72*sc,70*sc,90*sc);
       var px=s/2+pos.x*sc,pz=s/2-pos.z*sc+35*sc;
       ctx.fillStyle='#f00';ctx.beginPath();ctx.arc(px,pz,3,0,Math.PI*2);ctx.fill();
-      ctx.strokeStyle='#f00';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(px+Math.sin(yaw)*7,pz+Math.cos(yaw)*7);ctx.stroke();
+      ctx.strokeStyle='#f00';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,pz);ctx.lineTo(px-Math.sin(yaw)*7,pz+Math.cos(yaw)*7);ctx.stroke();
     }
 
     function animate(){
@@ -548,13 +556,13 @@ function init(){
         var sp=(keys['ShiftLeft']||keys['ShiftRight'])?RSPD:WSPD;
         var fwd=(keys['KeyW']||keys['ArrowUp']?1:0)-(keys['KeyS']||keys['ArrowDown']?1:0);
         var str=(keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0);
-        var fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
+        var fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
         vel.y-=G*dt;
         var dx=(fx*fwd+rx*str)*sp*dt,dz=(fz*fwd+rz*str)*sp*dt;
         var yB=pos.y-PH,yT=pos.y+.2;
         tryMove(pos.x+dx,pos.z+dz,yB,yT);
         pos.y+=vel.y*dt;
-        var fY=floorAt(pos.x,pos.z);
+        var fY=floorAt(pos.x,pos.z,yB);
         if(pos.y-PH<fY+.01){pos.y=fY+PH;vel.y=0;grounded=true;}
         if(keys['Space']&&grounded){vel.y=JV;grounded=false;}
         if(pos.y<-15){pos.set(0,PH,70);vel.set(0,0,0);}
@@ -585,12 +593,6 @@ function init(){
     showErr('Error: '+e.message+'\n'+e.stack);
   }
 }
-
-window.begin=function(){
-  var g=document.getElementById('go');if(g)g.style.display='none';
-  started=true;
-  try{renderer.domElement.requestPointerLock();}catch(e){}
-};
 
 function showErr(msg){
   var e=document.getElementById('err');e.textContent=msg;e.style.display='block';
