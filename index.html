@@ -97,7 +97,7 @@ function init(){
     var started=false,grounded=false,pointerReady=false,ignorePointerWarp=false,jumpRequested=false;
     var touchMoveX=0,touchMoveY=0,touchRunning=false;
     var isTouch=window.matchMedia&&window.matchMedia('(pointer: coarse)').matches;
-    var walls=[],floors=[],rooms=[],stairs=[],cameraCeilings=[],cameraObstacles=[],waterDrops=[];
+    var walls=[],floors=[],floorSurfaces=[],rooms=[],stairs=[],cameraCeilings=[],cameraObstacles=[],waterDrops=[];
     var mainStairHole={minX:3.5,maxX:6.5,minZ:8.45,maxZ:13.55};
     var basementStairHole={minX:-7.5,maxX:-4.5,minZ:12.9,maxZ:17.6};
     var curRoom=null,curFloor=0,discovered=Object.create(null),discoveredCount=0;
@@ -150,9 +150,42 @@ function init(){
       });
       return mk(new THREE.ShapeGeometry(shape),material,0,y,0,ceiling?Math.PI/2:-Math.PI/2);
     }
+    function queueFloorSurface(y,x1,z1,x2,z2,material,holes){
+      floorSurfaces.push({y:y,minX:x1,maxX:x2,minZ:z1,maxZ:z2,material:material,holes:holes||[]});
+    }
     function addFloor(y,x1,z1,x2,z2,c,holes){
-      surface(y+.01,x1,z1,x2,z2,M(c||0xe8dcc8),false,holes);
+      queueFloorSurface(y+.01,x1,z1,x2,z2,M(c||0xe8dcc8),holes);
       floors.push({y:y,minX:x1,maxX:x2,minZ:z1,maxZ:z2,holes:holes});
+    }
+    // Cut an axis-aligned rectangle out of a list of rectangles without changing
+    // the collision floors. This keeps room finishes from fighting corridor slabs.
+    function subtractRectangles(rects,cut){
+      var result=[];
+      rects.forEach(function(r){
+        var x1=Math.max(r.minX,cut.minX),x2=Math.min(r.maxX,cut.maxX);
+        var z1=Math.max(r.minZ,cut.minZ),z2=Math.min(r.maxZ,cut.maxZ);
+        if(x1>=x2||z1>=z2){result.push(r);return;}
+        if(r.minX<x1)result.push({minX:r.minX,maxX:x1,minZ:r.minZ,maxZ:r.maxZ});
+        if(x2<r.maxX)result.push({minX:x2,maxX:r.maxX,minZ:r.minZ,maxZ:r.maxZ});
+        if(r.minZ<z1)result.push({minX:x1,maxX:x2,minZ:r.minZ,maxZ:z1});
+        if(z2<r.maxZ)result.push({minX:x1,maxX:x2,minZ:z2,maxZ:r.maxZ});
+      });
+      return result;
+    }
+    function buildFloorSurfaces(){
+      // Later surfaces (rooms and marked areas) take priority over earlier base
+      // slabs. Remove the overlap instead of relying on depth-buffer precision.
+      var occupied=new Map();
+      for(var i=floorSurfaces.length-1;i>=0;i--){
+        var f=floorSurfaces[i],sections=[f],existing=occupied.get(f.y)||[];
+        f.holes.forEach(function(h){sections=subtractRectangles(sections,h);});
+        existing.forEach(function(r){sections=subtractRectangles(sections,r);});
+        sections.forEach(function(r){
+          pln(r.maxX-r.minX,r.maxZ-r.minZ,f.material,(r.minX+r.maxX)/2,f.y,(r.minZ+r.maxZ)/2);
+          existing.push(r);
+        });
+        occupied.set(f.y,existing);
+      }
     }
     function makeWin(x,z,y,w,h,rot){
       var g=new THREE.Group(),fm=M(0x34454a);
@@ -299,13 +332,20 @@ function init(){
       pln(14,120,M(0x424242,{roughness:.85}),0,.02,150);
       for(var i=0;i<20;i++) pln(.3,2.5,M(0xffffff),0,.03,80+i*5);
 
-      // Paths
-      pln(6,50,M(0xd4c4a8),0,.02,45);
+      // Paths. End the main path exactly at the plaza's polygonal edge rather
+      // than drawing two coplanar surfaces on top of each other.
+      var plazaZ=60,plazaRadius=12,plazaSegments=24,pathHalfWidth=3;
+      var junctionZ=plazaZ-plazaRadius+pathHalfWidth*Math.tan(Math.PI/plazaSegments);
+      var path=new THREE.Shape();
+      path.moveTo(-pathHalfWidth,-20);path.lineTo(pathHalfWidth,-20);
+      path.lineTo(pathHalfWidth,-junctionZ);path.lineTo(0,-(plazaZ-plazaRadius));
+      path.lineTo(-pathHalfWidth,-junctionZ);path.closePath();
+      mk(new THREE.ShapeGeometry(path),M(0xd4c4a8),0,.02,0,-Math.PI/2);
       pln(35,5,M(0xd4c4a8),-45,.02,25,Math.PI/2);
       pln(35,5,M(0xd4c4a8),45,.02,25,Math.PI/2);
 
       // Fountain plaza
-      mk(new THREE.CircleGeometry(12,24),M(0xc9a96a),0,.02,60,-Math.PI/2);
+      mk(new THREE.CircleGeometry(plazaRadius,plazaSegments),M(0xc9a96a),0,.02,plazaZ,-Math.PI/2);
       cyl(4,5,.6,12,M(0x9e9e9e,{metalness:.4}),0,.3,60);
       cyl(3.5,3.5,.2,12,M(0x4fc3f7,{transparent:true,opacity:.7}),0,.7,60);
       walls.push({minX:-3.8,maxX:3.8,minZ:56.2,maxZ:63.8,minY:0,maxY:.8});
@@ -623,7 +663,7 @@ function init(){
     }
 
     function sports(){
-      pln(70,90,M(0x4caf50),60,.01,-60);
+      queueFloorSurface(.01,25,-105,95,-15,M(0x4caf50));
       pln(.2,70,M(0xffffff),60,.02,-60);
       for(var s=-1;s<=1;s+=2){
         for(var p=-1;p<=1;p+=2)cyl(.08,.08,2.5,8,M(0xffffff,{metalness:.3}),60+p*8,1.25,-60+s*45);
@@ -637,7 +677,7 @@ function init(){
       }
       pln(12,20,M(0x795548),-70,.01,-60);
       box(.1,2.4,12.2,M(0xffffff),-70,1.2,-60);
-      pln(25,30,M(0x8bc34a),70,.01,-95);
+      queueFloorSurface(.01,57.5,-110,82.5,-80,M(0x8bc34a));
     }
 
     function parking(){
@@ -978,7 +1018,7 @@ function init(){
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     document.getElementById('cv').appendChild(renderer.domElement);
-    build();batchStaticGeometry();avatar=createAvatar();updateAvatar(0,0,0,false);updateCamera(0,true);updateDiscovery();setup();
+    build();buildFloorSurfaces();batchStaticGeometry();avatar=createAvatar();updateAvatar(0,0,0,false);updateCamera(0,true);updateDiscovery();setup();
     setTimeout(function(){var l=document.getElementById('load');if(l){l.style.opacity='0';setTimeout(function(){l.style.display='none'},600);}},800);
     animate();
   }catch(e){
