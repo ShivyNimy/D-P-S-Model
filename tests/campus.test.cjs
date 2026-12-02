@@ -10,13 +10,14 @@ const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 // Exercise the actual scene-building and control code without requiring a GPU.
 // The vendored Three.js classes are real; only the DOM and renderer are mocked.
-function createCampus({ loadThree = true, touch = false, instancing = true } = {}) {
+function createCampus({ loadThree = true, touch = false, instancing = true, storage, inspect = false } = {}) {
   const labels = [];
   const scripts = [];
   let frame;
   let now = 0;
   let scene;
   let camera;
+  let renderer;
   let renderCount = 0;
   let document;
 
@@ -57,7 +58,7 @@ function createCampus({ loadThree = true, touch = false, instancing = true } = {
   }
 
   const elements = Object.fromEntries(
-    ['err', 'load', 'go', 'cv', 'loc', 'rn', 'rd', 'ri', 'mmc', 'discovered', 'progress', 'room-kicker', 'lockhint', 'stick', 'knob', 'touch-run', 'touch-jump'].map(id => [id, new Element()])
+    ['err', 'load', 'go', 'cv', 'loc', 'rn', 'rd', 'ri', 'mmc', 'discovered', 'progress', 'room-kicker', 'lockhint', 'stick', 'knob', 'touch-run', 'touch-jump', 'touch-use', 'interaction', 'interaction-text', 'toast', 'quality'].map(id => [id, new Element()])
   );
   elements.err.style.display = 'none';
   const buttons = [2, 1, 0, -1].map(floor => {
@@ -75,10 +76,10 @@ function createCampus({ loadThree = true, touch = false, instancing = true } = {
 
   class Renderer {
     constructor() {
-      this.domElement = new Element();this.shadowMap = {};
+      renderer = this;this.domElement = new Element();this.shadowMap = {};
       this.capabilities = { isWebGL2: instancing };this.extensions = { get: () => null };
     }
-    setPixelRatio() {}
+    setPixelRatio(value) { this.pixelRatio = value; }
     setSize() {}
     setClearColor() {}
     render(nextScene, nextCamera) { scene = nextScene; camera = nextCamera; renderCount++; }
@@ -92,19 +93,27 @@ function createCampus({ loadThree = true, touch = false, instancing = true } = {
     innerHeight: 768,
     devicePixelRatio: 1,
     matchMedia: () => ({ matches: touch }),
+    localStorage: storage,
     addEventListener() {},
     requestAnimationFrame: callback => { frame = callback; },
     setTimeout: () => 1,
     clearTimeout() {},
   });
   context.window = context;
-  vm.runInContext(script, context, { filename: 'index.html' });
+  // Some safety tests inject obstacles and position the player precisely. This
+  // instrumentation exists only in the VM, not in the shipped browser game.
+  const source = inspect ? script.replace('build();buildFloorSurfaces();',
+    'build();window.__testWorld={pos,walls,solidFurniture,floors,chairs,doors,drawers,npcs,lift,interactables,collides,floorAt,findInteraction,doorSegment,doorHitsSolid,seatBounds,motionObstructed,canReachSeat};buildFloorSurfaces();') : script;
+  if (inspect) assert.notEqual(source, script, 'test instrumentation point must exist');
+  vm.runInContext(source, context, { filename: 'index.html' });
   if (loadThree) scripts[0].onload();
 
   return {
     context, document, elements, buttons, labels, scripts,
+    get world() { return context.__testWorld; },
     get scene() { return scene; },
     get camera() { return camera; },
+    get renderer() { return renderer; },
     get player() { return scene?.getObjectByName('player-avatar'); },
     get renderCount() { return renderCount; },
     step(milliseconds = 16) {
@@ -120,6 +129,15 @@ function createCampus({ loadThree = true, touch = false, instancing = true } = {
 function closeTo(actual, expected, tolerance = 1e-6) {
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} should be near ${expected}`);
 }
+function walkFor(campus, code, frames) {
+  campus.document.dispatch('keydown', { code });
+  for (let i = 0; i < frames; i++) campus.step();
+  campus.document.dispatch('keyup', { code });
+}
+function press(campus, code) {
+  campus.document.dispatch('keydown', { code });campus.document.dispatch('keyup', { code });
+}
+function waitFrames(campus, frames) { for (let i = 0; i < frames; i++) campus.step(); }
 
 test('the entire campus builds, including correctly placed room ceilings', () => {
   const campus = createCampus();
@@ -274,6 +292,25 @@ test('stairs have matching openings in floors and ceilings', () => {
   }
 });
 
+test('the elevator shaft remains open through every floor and ceiling', () => {
+  for (const instancing of [false, true]) {
+    const campus = createCampus({ instancing, inspect: true });
+    campus.world.lift.car.position.y = -2;campus.step();campus.scene.updateMatrixWorld(true);
+    for (const y of [-4, 0, 4, 8]) {
+      for (const z of [-6.4, -5.4]) {
+        const floorRay = new three.Raycaster(new three.Vector3(-3.6, y + .18, z), new three.Vector3(0, -1, 0), 0, .3);
+        const floorHits = floorRay.intersectObjects(campus.scene.children, true).filter(hit => Math.abs(hit.point.y - (y + .01)) < .004);
+        assert.equal(floorHits.length, 0, `shaft should be clear of floor geometry at level ${y}, z=${z}`);
+        if (y > -4) {
+          const ceilingRay = new three.Raycaster(new three.Vector3(-3.6, y - .15, z), new three.Vector3(0, 1, 0), 0, .2);
+          const ceilingHits = ceilingRay.intersectObjects(campus.scene.children, true).filter(hit => Math.abs(hit.point.y - (y - .02)) < .025);
+          assert.equal(ceilingHits.length, 0, `shaft should be clear of ceiling geometry below level ${y}, z=${z}`);
+        }
+      }
+    }
+  }
+});
+
 test('open doorways do not obscure the third-person camera', () => {
   const campus = createCampus();campus.scene.updateMatrixWorld(true);
   const openings = [
@@ -297,6 +334,26 @@ test('static geometry is batched where available, with a WebGL1 fallback', () =>
   assert.equal(fallback.elements.err.style.display, 'none', fallback.elements.err.textContent);
   assert.ok(fallback.renderCount > 0);
   fallback.scene.traverse(item => assert.notEqual(item.isInstancedMesh, true));
+});
+
+test('instanced moving geometry follows doors without re-uploading unchanged frames', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  const door = campus.scene.getObjectByName('door-KG-A'),panel = door.getObjectByName('door-panel');
+  const batch = campus.scene.children.find(item => item.name === 'campus-moving-batch' && item.material === panel.material);
+  assert.ok(batch && !panel.visible, 'the door panel should be drawn by its instanced batch');
+  const matchesPanel = () => {
+    const matrix = new three.Matrix4();
+    for (let i = 0; i < batch.count; i++) {
+      batch.getMatrixAt(i, matrix);
+      if (matrix.elements.every((value, n) => Math.abs(value - panel.matrixWorld.elements[n]) < 1e-5)) return true;
+    }
+    return false;
+  };
+  campus.world.pos.set(-8.5, 1.7, 11.5);waitFrames(campus, 120);
+  assert.ok(matchesPanel());const version = batch.instanceMatrix.version;waitFrames(campus, 30);
+  assert.equal(batch.instanceMatrix.version, version, 'idle batches should not be uploaded again');
+  press(campus, 'KeyE');waitFrames(campus, 80);
+  assert.ok(batch.instanceMatrix.version > version);assert.ok(matchesPanel(), 'the visible batch must match the animated door');
 });
 
 test('the student avatar and follow camera are visible from the start', () => {
@@ -326,16 +383,19 @@ test('mouse orbit, camera-relative movement, animation and jumping work', () => 
   campus.step();
   assert.ok(campus.camera.position.distanceTo(originalCamera) < 1e-6, 'cursor warp must not turn the camera');
   campus.document.dispatch('mousemove', { movementX: 200, movementY: 0 });
-  campus.step();
+  for (let i = 0; i < 45; i++) campus.step(); // allow the smoothed orbit to settle
   const forward = campus.camera.getWorldDirection(new three.Vector3()).setY(0).normalize();
   const beforeForward = campus.player.position.clone();
   campus.document.dispatch('keydown', { code: 'KeyW' });
-  for (let i = 0; i < 30; i++) campus.step();
+  let largestLegSwing = 0;
+  for (let i = 0; i < 30; i++) {
+    campus.step();largestLegSwing = Math.max(largestLegSwing, Math.abs(campus.player.getObjectByName('left-leg').rotation.x));
+  }
   campus.document.dispatch('keyup', { code: 'KeyW' });
   const deltaForward = campus.player.position.clone().sub(beforeForward);
   assert.ok(deltaForward.x * forward.x + deltaForward.z * forward.z > 2, 'W should move in the viewing direction');
-  closeTo(deltaForward.x * -forward.z + deltaForward.z * forward.x, 0);
-  assert.ok(Math.abs(campus.player.getObjectByName('left-leg').rotation.x) > 0.05, 'legs should animate while walking');
+  closeTo(deltaForward.x * -forward.z + deltaForward.z * forward.x, 0, 0.001);
+  assert.ok(largestLegSwing > 0.05, 'legs should animate while walking');
 
   const beforeRight = campus.player.position.clone();
   campus.document.dispatch('keydown', { code: 'KeyD' });
@@ -343,7 +403,7 @@ test('mouse orbit, camera-relative movement, animation and jumping work', () => 
   campus.document.dispatch('keyup', { code: 'KeyD' });
   const deltaRight = campus.player.position.clone().sub(beforeRight);
   assert.ok(deltaRight.x * -forward.z + deltaRight.z * forward.x > 2, 'D should move to the camera\'s right');
-  closeTo(deltaRight.x * forward.x + deltaRight.z * forward.z, 0);
+  closeTo(deltaRight.x * forward.x + deltaRight.z * forward.z, 0, 0.001);
 
   const groundHeight = campus.player.position.y;
   campus.document.dispatch('keydown', { code: 'Space' });
@@ -355,6 +415,28 @@ test('mouse orbit, camera-relative movement, animation and jumping work', () => 
   campus.document.dispatch('pointerlockchange');
   campus.elements.cv.children[0].dispatch('click');
   assert.equal(campus.document.pointerLockElement, campus.elements.cv.children[0], 'clicking the canvas should reacquire pointer lock');
+});
+
+test('locomotion eases between idle, walking, turning, running, jumping and landing', () => {
+  const campus = createCampus();campus.context.begin();waitFrames(campus, 10);
+  assert.equal(campus.player.userData.animation, 'idle');
+  const positions = [];
+  campus.document.dispatch('keydown', { code: 'KeyW' });
+  for (let i = 0; i < 20; i++) { campus.step();positions.push(campus.player.position.z); }
+  assert.equal(campus.player.userData.animation, 'walk');
+  assert.ok(positions[0] - positions[1] < positions[18] - positions[19], 'movement accelerates smoothly');
+  campus.document.dispatch('keyup', { code: 'KeyW' });waitFrames(campus, 30);
+  assert.equal(campus.player.userData.animation, 'idle');
+  campus.document.dispatch('keydown', { code: 'ShiftLeft' });campus.document.dispatch('keydown', { code: 'KeyS' });
+  campus.step();assert.equal(campus.player.userData.animation, 'turn');
+  assert.ok(Math.abs(campus.player.rotation.y) > 0 && Math.abs(campus.player.rotation.y) < Math.PI, 'the character turns gradually');
+  waitFrames(campus, 30);assert.equal(campus.player.userData.animation, 'run');
+  campus.document.dispatch('keyup', { code: 'KeyS' });campus.document.dispatch('keyup', { code: 'ShiftLeft' });
+  waitFrames(campus, 30);press(campus, 'Space');
+  const states = new Set();let maxHeight = campus.player.position.y;
+  for (let i = 0; i < 100; i++) { campus.step();states.add(campus.player.userData.animation);maxHeight = Math.max(maxHeight, campus.player.position.y); }
+  for (const state of ['jump', 'fall', 'land', 'idle']) assert.ok(states.has(state), `expected ${state} animation`);
+  assert.ok(maxHeight > 1);closeTo(campus.player.position.y, 0, .02);
 });
 
 test('camera zoom is bounded and holding jump does not auto-bounce', () => {
@@ -534,7 +616,7 @@ test('the camera keeps the student in view while crossing a doorway', () => {
   campus.buttons.find(item => +item.dataset.f === 1).dispatch('click');
   walk('KeyD', 90);walk('KeyW', 42);walk('KeyD', 10);
   for (let i = 0; i < 20; i++) campus.step();
-  closeTo(campus.player.position.x, 8, 0.01);
+  closeTo(campus.player.position.x, 8, 0.05);
   const target = campus.player.position.clone().add(new three.Vector3(0, 1.22, 0));
   assert.ok(campus.camera.position.distanceTo(target) > 1.7, 'camera should move to the side instead of into the doorway');
   assert.ok(campus.camera.position.x > target.x, 'camera should follow the student into the room');
@@ -660,11 +742,349 @@ test('touch joystick, drag-to-look and jump work without pointer lock', () => {
   const canvas = campus.elements.cv.children[0];
   canvas.dispatch('pointerdown', { pointerType: 'touch', pointerId: 2, clientX: 200, clientY: 200 });
   canvas.dispatch('pointermove', { pointerId: 2, clientX: 280, clientY: 200 });
-  canvas.dispatch('pointerup', { pointerId: 2 });campus.step();
+  canvas.dispatch('pointerup', { pointerId: 2 });
+  waitFrames(campus, 30); // camera orbit eases into the new direction
   const after = campus.camera.getWorldDirection(new three.Vector3());
   assert.ok(after.x > before.x + 0.1, 'dragging should orbit the camera');
   campus.elements['touch-jump'].dispatch('pointerdown', {});campus.step();campus.step();
   assert.ok(campus.player.position.y > 0.1, 'touch jump should lift the player');
+});
+
+test('every interactive fixture has a reachable, collision-free approach', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  const world = campus.world,counts = {};
+  for (const item of world.interactables) {
+    counts[item.kind] = (counts[item.kind] || 0) + 1;
+    const centers = [{ x: item.anchorX, z: item.anchorZ }];
+    if (item.kind === 'door') {
+      const segment = world.doorSegment(item, item.angle);
+      centers.push({ x: (segment.x1 + segment.x2) / 2, z: (segment.z1 + segment.z2) / 2 },
+        { x: segment.x2, z: segment.z2 });
+    }
+    let reachable = false;
+    for (const center of centers) {
+      for (const radius of [.45, .6, .8, 1, 1.2, 1.45, 1.7, 2]) {
+        for (let i = 0; i < 32; i++) {
+          const angle = i * Math.PI / 16, x = center.x + Math.cos(angle) * radius, z = center.z + Math.sin(angle) * radius;
+          if (world.collides(x, z, item.y, item.y + 1.7) || Math.abs(world.floorAt(x, z, item.y) - item.y) > .25) continue;
+          world.pos.set(x, item.y + 1.7, z);
+          if (world.findInteraction() !== item) continue;
+          if (item.kind === 'seat' && (world.motionObstructed(world.seatBounds(item, .22), item, null) || !world.canReachSeat(item))) continue;
+          reachable = true;break;
+        }
+        if (reachable) break;
+      }
+      if (reachable) break;
+    }
+    assert.ok(reachable, `${item.kind} ${item.name} needs a clear and usable approach`);
+  }
+  assert.deepEqual(counts, { seat: 22, drawer: 21, door: 51, switch: 41, lift: 4, npc: 3 });
+});
+
+test('all doors and drawers have a clear range of motion in the built campus', () => {
+  const campus = createCampus({ inspect: true }),world = campus.world;
+  for (const door of world.doors) for (let step = 0; step <= 32; step++)
+    assert.equal(world.doorHitsSolid(door, door.openAngle * step / 32), false, `${door.name} should clear nearby furniture and walls`);
+  for (const drawer of world.drawers) {
+    const extension = .38, bounds = { minX: drawer.x - .56, maxX: drawer.x + .56, minZ: drawer.z - .16 + extension,
+      maxZ: drawer.z + .28 + extension, minY: drawer.y + .435, maxY: drawer.y + .705 };
+    assert.equal(world.motionObstructed(bounds, null, drawer), false, `${drawer.name} drawer should have room to open`);
+  }
+});
+
+test('solid classroom furniture blocks movement rather than being walked through', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  campus.world.pos.set(-22.4, 1.7, 10.3);campus.step();
+  walkFor(campus, 'KeyD', 70);
+  assert.ok(campus.player.position.x < -21.5, 'the classroom desk should block the student');
+  assert.equal(campus.player.userData.animation, 'idle', 'walking into an obstacle must not play a walking animation');
+  press(campus, 'Space');campus.document.dispatch('keydown', { code: 'KeyD' });
+  for (let i = 0; i < 70 && campus.player.position.x < -21; i++) campus.step();
+  campus.document.dispatch('keyup', { code: 'KeyD' });waitFrames(campus, 100);
+  assert.ok(campus.player.position.x > -21.2 && campus.player.position.x < -19.6);
+  closeTo(campus.player.position.y, .82, .03); // land on the desk, not inside it
+});
+
+test('the main gate can be operated from its visible leaves on either side', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  const place = (x, z) => { campus.world.pos.set(x, 1.7, z);campus.step(); };
+  const left = campus.scene.getObjectByName('door-Main gate left');
+  const right = campus.scene.getObjectByName('door-Main gate right');
+  place(-7.2, 109.5);
+  assert.match(campus.elements['interaction-text'].textContent, /Close Main gate left/);
+  press(campus, 'KeyE');waitFrames(campus, 100);closeTo(left.rotation.y, 0, 0.01);
+  place(7.2, 109.5);
+  assert.match(campus.elements['interaction-text'].textContent, /Close Main gate right/);
+  press(campus, 'KeyE');waitFrames(campus, 100);closeTo(right.rotation.y, 0, 0.01);
+  place(0, 112.8);walkFor(campus, 'KeyS', 50);
+  assert.ok(campus.player.position.z < 113.55, 'closed gate leaves must meet and stop the player');
+  place(-7.2, 113.3);
+  assert.match(campus.elements['interaction-text'].textContent, /Open Main gate left/);
+  press(campus, 'KeyE');waitFrames(campus, 100);assert.ok(left.rotation.y > 1.4);
+  place(-3, 112);walkFor(campus, 'KeyS', 55);
+  assert.ok(campus.player.position.z > 115, 'the open gate must let the player through');
+  place(-4.7, 115);
+  assert.match(campus.elements['interaction-text'].textContent, /Close Main gate left/);
+  press(campus, 'KeyE');waitFrames(campus, 100);closeTo(left.rotation.y, 0, 0.01);
+});
+
+test('doors do not sweep through the player or a solid obstacle', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  const gate = campus.scene.getObjectByName('door-Main gate left').userData.interactive;
+  gate.angle = gate.target = 0;gate.root.rotation.y = 0;
+  // The player's position lies between the start and end of a 50 ms gate
+  // animation step, although neither endpoint of that step overlaps them.
+  campus.world.pos.set(-0.58, 1.7, 112.99);campus.step();
+  assert.match(campus.elements['interaction-text'].textContent, /Open Main gate left/);
+  press(campus, 'KeyE');campus.step(50);
+  assert.ok(gate.angle < 0.10, 'the swept gate must stop before hitting the player');
+  campus.world.pos.set(-7.2, 1.7, 109.5);waitFrames(campus, 100);
+  assert.ok(gate.angle > 1.4, 'the gate should resume after the player moves away');
+
+  const door = campus.scene.getObjectByName('door-KG-A').userData.interactive;
+  door.angle = door.target = 0;door.root.rotation.y = 0;
+  campus.world.pos.set(-8.5, 1.7, 11.5);campus.step();
+  const obstacle = { minX: -10.85, maxX: -10.55, minZ: 11.25, maxZ: 11.55, minY: 0, maxY: 2 };
+  campus.world.walls.push(obstacle);
+  assert.match(campus.elements['interaction-text'].textContent, /Open KG-A/);
+  press(campus, 'KeyE');waitFrames(campus, 100);
+  assert.ok(door.angle > -1, 'the door must stop before swinging into an obstacle');
+  campus.world.walls.splice(campus.world.walls.indexOf(obstacle), 1);waitFrames(campus, 100);
+  assert.ok(door.angle < -1.4, 'the door should finish opening when the obstruction is removed');
+});
+
+test('classroom doors animate, block when closed and reopen without trapping the player', () => {
+  for (const instancing of [false, true]) {
+    const campus = createCampus({ instancing });campus.context.begin();
+    campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
+    walkFor(campus, 'KeyW', 44);walkFor(campus, 'KeyA', 106);
+    const door = campus.scene.getObjectByName('door-KG-A');
+    assert.ok(door && campus.elements.interaction.classList.contains('show'));
+    assert.match(campus.elements['interaction-text'].textContent, /Close KG-A/);
+    press(campus, 'KeyE');campus.step();
+    assert.ok(Math.abs(door.getObjectByName('door-handle').rotation.z) > 0.01, 'the handle should move when used');
+    waitFrames(campus, 80);closeTo(door.rotation.y, 0, 0.01);
+    walkFor(campus, 'KeyA', 80);
+    assert.ok(campus.player.position.x > -9.8, 'a closed door must stop the player');
+    assert.match(campus.elements['interaction-text'].textContent, /Open KG-A/);
+    press(campus, 'KeyE');waitFrames(campus, 80);
+    assert.ok(door.rotation.y < -1.4, 'the door should swing open');
+    walkFor(campus, 'KeyA', 40);
+    assert.equal(campus.elements.loc.textContent, 'KG-A', 'the reopened doorway must remain usable');
+  }
+});
+
+test('chairs slide, the student sits and stands, and the original position remains safe', () => {
+  const campus = createCampus();campus.context.begin();
+  campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
+  walkFor(campus, 'KeyW', 44);walkFor(campus, 'KeyA', 245);
+  const chair = campus.scene.getObjectByName('seat-KG-A chair');
+  assert.match(campus.elements['interaction-text'].textContent, /Sit on KG-A chair/);
+  const before = campus.player.position.clone(),chairStart = chair.position.z;
+  press(campus, 'KeyE');waitFrames(campus, 90);
+  assert.equal(campus.player.userData.animation, 'sit');
+  assert.ok(chair.position.z > chairStart + 0.18, 'chair should slide as the player sits');
+  assert.ok(campus.player.getObjectByName('left-leg').rotation.x > 0.9, 'hips bend into a seated pose');
+  assert.ok(campus.player.getObjectByName('left-leg-knee').rotation.x < -0.9, 'knees bend while seated');
+  assert.match(campus.elements['interaction-text'].textContent, /Stand up/);
+  press(campus, 'KeyE');waitFrames(campus, 90);
+  assert.equal(campus.player.userData.animation, 'idle');
+  closeTo(campus.player.position.x, before.x, 0.03);closeTo(campus.player.position.z, before.z, 0.03);
+  closeTo(chair.position.z, chairStart, 0.01);
+});
+
+test('a chair does not slide into a wall or carry the student through an obstacle', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
+  walkFor(campus, 'KeyW', 44);walkFor(campus, 'KeyA', 245);
+  const chair = campus.scene.getObjectByName('seat-KG-A chair').userData.interactive;
+  assert.match(campus.elements['interaction-text'].textContent, /Sit on KG-A chair/);
+  const obstacle = { minX: chair.x - .3, maxX: chair.x - .1, minZ: chair.z + .47, maxZ: chair.z + .57, minY: 0, maxY: 2 };
+  campus.world.walls.push(obstacle);press(campus, 'KeyE');waitFrames(campus, 30);
+  assert.equal(campus.player.userData.animation, 'idle');closeTo(chair.slide, 0);
+  assert.match(campus.elements.toast.textContent, /clear path|room to move/);
+  campus.world.walls.splice(campus.world.walls.indexOf(obstacle), 1);
+  press(campus, 'KeyE');waitFrames(campus, 60);
+  assert.equal(campus.player.userData.animation, 'sit');assert.ok(chair.slide > .2);
+});
+
+test('standing waits until the path out of a chair is clear', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
+  walkFor(campus, 'KeyW', 44);walkFor(campus, 'KeyA', 245);
+  const original = campus.player.position.clone();press(campus, 'KeyE');waitFrames(campus, 90);
+  assert.equal(campus.player.userData.animation, 'sit');
+  const obstacle = { minX: original.x - .1, maxX: original.x + .1, minZ: original.z - .1, maxZ: original.z + .1, minY: 0, maxY: 2 };
+  campus.world.walls.push(obstacle);press(campus, 'KeyE');waitFrames(campus, 20);
+  assert.equal(campus.player.userData.animation, 'sit');assert.match(campus.elements.toast.textContent, /blocked/);
+  campus.world.walls.splice(campus.world.walls.indexOf(obstacle), 1);press(campus, 'KeyE');waitFrames(campus, 90);
+  assert.equal(campus.player.userData.animation, 'idle');closeTo(campus.player.position.x, original.x, .03);closeTo(campus.player.position.z, original.z, .03);
+});
+
+test('classroom switches animate and control the actual room light', () => {
+  const campus = createCampus();campus.context.begin();
+  campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
+  walkFor(campus, 'KeyW', 44);walkFor(campus, 'KeyA', 150);walkFor(campus, 'KeyS', 14);walkFor(campus, 'KeyD', 15);
+  assert.equal(campus.elements.loc.textContent, 'KG-A');
+  assert.match(campus.elements['interaction-text'].textContent, /Turn off KG-A lights/);
+  const toggle = campus.scene.getObjectByName('switch-KG-A');
+  const light = campus.scene.children.find(item => item.isPointLight);
+  assert.equal(light.visible, true);press(campus, 'KeyE');waitFrames(campus, 30);
+  assert.equal(toggle.userData.interactive.lit, false);assert.equal(light.visible, false);
+  assert.ok(toggle.getObjectByName('switch-lever').rotation.z > 0.1);
+  assert.equal(toggle.userData.interactive.fixture.material.color.getHex(), 0x716e67);
+  press(campus, 'KeyE');waitFrames(campus, 30);
+  assert.equal(toggle.userData.interactive.lit, true);assert.equal(light.visible, true);
+  assert.ok(toggle.getObjectByName('switch-lever').rotation.z < -0.1);
+});
+
+test('a classroom light switch cannot be used through a closed wall', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  const door = campus.scene.getObjectByName('door-KG-A').userData.interactive;
+  const toggle = campus.scene.getObjectByName('switch-KG-A').userData.interactive;
+  door.angle = door.target = 0;door.root.rotation.y = 0;
+  campus.world.pos.set(-9.5, 1.7, toggle.z);campus.step();
+  assert.doesNotMatch(campus.elements['interaction-text'].textContent || '', /KG-A lights/);
+  press(campus, 'KeyE');waitFrames(campus, 30);assert.equal(toggle.lit, true);
+});
+
+test('reception drawers slide open and closed when used', () => {
+  const campus = createCampus();campus.context.begin();
+  campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
+  walkFor(campus, 'KeyS', 72);walkFor(campus, 'KeyD', 80);
+  const drawer = campus.scene.getObjectByName('drawer-Reception');
+  assert.match(campus.elements['interaction-text'].textContent, /Open Reception drawer/);
+  press(campus, 'KeyE');waitFrames(campus, 70);
+  assert.ok(drawer.getObjectByName('sliding-drawer').position.z > 0.35);
+  press(campus, 'KeyE');waitFrames(campus, 70);
+  assert.ok(drawer.getObjectByName('sliding-drawer').position.z < 0.01);
+});
+
+test('drawers stop at people and obstacles, then resume when clear', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  const drawer = campus.scene.getObjectByName('drawer-Reception').userData.interactive;
+  const place = z => { campus.world.pos.set(6.4, 1.7, z);campus.step(); };
+  place(20.22);assert.match(campus.elements['interaction-text'].textContent, /Open Reception/);
+  press(campus, 'KeyE');waitFrames(campus, 80);
+  assert.ok(drawer.slide < .3, 'the open drawer should not push through the student');
+  place(20.8);waitFrames(campus, 80);assert.ok(drawer.slide > .37);
+  press(campus, 'KeyE');waitFrames(campus, 80);closeTo(drawer.slide, 0, .01);
+  press(campus, 'KeyE');
+  const obstacle = { minX: 5.9, maxX: 6.9, minZ: 19.86, maxZ: 20.1, minY: 0, maxY: .75 };
+  campus.world.walls.push(obstacle);waitFrames(campus, 80);
+  assert.ok(drawer.slide < .28, 'the drawer should not slide into solid furniture or a wall');
+  campus.world.walls.splice(campus.world.walls.indexOf(obstacle), 1);waitFrames(campus, 80);
+  assert.ok(drawer.slide > .37);
+});
+
+test('the elevator closes its doors and carries the player across floors', () => {
+  const campus = createCampus();campus.context.begin();
+  campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');
+  walkFor(campus, 'KeyW', 232);walkFor(campus, 'KeyA', 45);walkFor(campus, 'KeyW', 35);
+  assert.match(campus.elements['interaction-text'].textContent, /Ride to 1F/);
+  const car = campus.scene.getObjectByName('elevator-car');
+  const groundDoors = campus.scene.getObjectByName('elevator-doors-0');
+  press(campus, 'KeyE');waitFrames(campus, 30);
+  assert.ok(groundDoors.userData.open < 0.2, 'station doors close before travel');
+  waitFrames(campus, 220);
+  closeTo(car.position.y, 4, 0.01);closeTo(campus.player.position.y, 4, 0.03);
+  assert.equal(car.userData.state, 'idle');assert.equal(car.userData.floor, 1);
+  assert.equal(campus.buttons.find(item => +item.dataset.f === 1).classList.contains('on'), true);
+  assert.ok(campus.scene.getObjectByName('elevator-doors-1').userData.open > 0.99);
+  assert.match(campus.elements['interaction-text'].textContent, /Ride to 2F/);
+  press(campus, 'KeyE');waitFrames(campus, 250);
+  closeTo(car.position.y, 8, 0.01);closeTo(campus.player.position.y, 8, 0.03);
+  press(campus, 'KeyE');waitFrames(campus, 440);
+  closeTo(car.position.y, -4, 0.01);closeTo(campus.player.position.y, -4, 0.03);
+  assert.equal(car.userData.state, 'idle');
+  walkFor(campus, 'KeyS', 30);
+  assert.ok(campus.player.position.z > -5, 'the passenger can leave on the selected floor');
+});
+
+test('an elevator can be called independently to every floor', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  const car = campus.scene.getObjectByName('elevator-car');
+  for (const floor of [-1, 1, 2, 0]) {
+    campus.world.pos.set(-3.6, floor * 4 + 1.7, -3.8);campus.step();
+    assert.match(campus.elements['interaction-text'].textContent, /Call elevator/);
+    press(campus, 'KeyE');waitFrames(campus, 400);
+    assert.equal(car.userData.state, 'idle');assert.equal(car.userData.floor, floor);
+    closeTo(car.position.y, floor * 4, .01);closeTo(campus.player.position.y, floor * 4, .03);
+    assert.ok(campus.scene.getObjectByName('elevator-doors-' + floor).userData.open > .99);
+    for (const other of [-1, 0, 1, 2].filter(value => value !== floor))
+      assert.ok(campus.scene.getObjectByName('elevator-doors-' + other).userData.open < .01);
+  }
+});
+
+test('the elevator waits for an NPC to clear its doors', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  const npc = campus.scene.getObjectByName('npc-Kabir').userData.npc;
+  npc.root.position.set(-3.6, 0, -4.9);npc.wait = 30;
+  campus.world.pos.set(-3.6, 5.7, -3.8);campus.step();
+  assert.match(campus.elements['interaction-text'].textContent, /Call elevator/);
+  press(campus, 'KeyE');waitFrames(campus, 60);
+  const car = campus.scene.getObjectByName('elevator-car');
+  assert.equal(car.userData.state, 'closing');closeTo(car.position.y, 0);
+  assert.ok(campus.scene.getObjectByName('elevator-doors-0').userData.open > .99);
+  npc.root.position.set(1, 0, 2);npc.wait = 30;waitFrames(campus, 260);
+  assert.equal(car.userData.state, 'idle');closeTo(car.position.y, 4, .01);
+});
+
+test('NPCs walk, idle, sit and stand instead of remaining static', () => {
+  const campus = createCampus();campus.context.begin();
+  const npc = campus.scene.getObjectByName('npc-Aarav'),start = npc.position.clone(),states = new Set();
+  let movedAfterSitting = false,sat = false;
+  for (let i = 0; i < 950; i++) {
+    campus.step();states.add(npc.userData.animation);
+    if (npc.userData.animation === 'sit') sat = true;
+    if (sat && npc.userData.animation === 'walk' && npc.position.distanceTo(new three.Vector3(-8, 0, 63)) > 1.5) movedAfterSitting = true;
+  }
+  assert.ok(npc.position.distanceTo(start) > 1);
+  for (const state of ['walk', 'idle', 'sit', 'stand']) assert.ok(states.has(state), `NPC should ${state}`);
+  assert.ok(movedAfterSitting, 'the NPC should leave the seat and resume its route');
+});
+
+test('nearby NPCs respond to the interaction control', () => {
+  const campus = createCampus({ inspect: true });campus.context.begin();
+  const npc = campus.scene.getObjectByName('npc-Kabir').userData.npc;
+  campus.world.pos.set(npc.root.position.x + .9, 1.7, npc.root.position.z);campus.step();
+  assert.match(campus.elements['interaction-text'].textContent, /Say hello/);
+  press(campus, 'KeyE');campus.step();
+  assert.ok(npc.rig.rightArm.rotation.z < -.5, 'the NPC should wave');
+  assert.match(campus.elements.toast.textContent, /Kabir says hello/);
+});
+
+test('medium graphics is the default, graphics settings and discoveries persist', () => {
+  const values = new Map(),storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const campus = createCampus({ storage });campus.context.begin();
+  assert.equal(campus.elements.quality.value, 'medium');assert.equal(campus.renderer.shadowMap.enabled, true);
+  campus.elements.quality.value = 'low';campus.elements.quality.dispatch('change');
+  assert.equal(campus.renderer.shadowMap.enabled, false);assert.equal(campus.renderer.pixelRatio, 1);
+  campus.elements.quality.value = 'high';campus.elements.quality.dispatch('change');
+  assert.equal(campus.renderer.shadowMap.enabled, true);assert.equal(values.get('dps-campus-quality'), 'high');
+  campus.buttons.find(item => +item.dataset.f === 0).dispatch('click');walkFor(campus, 'KeyW', 44);walkFor(campus, 'KeyA', 150);
+  assert.equal(campus.elements.loc.textContent, 'KG-A');assert.match(values.get('dps-campus-discovered'), /KG-A/);
+  const reloaded = createCampus({ storage });
+  assert.equal(reloaded.elements.quality.value, 'high');assert.equal(reloaded.elements.discovered.textContent, '1 / 41');
+});
+
+test('medium shadow updates are throttled and low quality skips them', () => {
+  const campus = createCampus();campus.context.begin();
+  assert.equal(campus.renderer.shadowMap.autoUpdate, false);
+  campus.renderer.shadowMap.needsUpdate = false;waitFrames(campus, 4);
+  assert.equal(campus.renderer.shadowMap.needsUpdate, false, 'medium does not rebuild shadows every frame');
+  campus.step();assert.equal(campus.renderer.shadowMap.needsUpdate, true, 'moving shadows are refreshed periodically');
+  campus.elements.quality.value = 'low';campus.elements.quality.dispatch('change');
+  campus.renderer.shadowMap.needsUpdate = false;waitFrames(campus, 20);
+  assert.equal(campus.renderer.shadowMap.needsUpdate, false);
+});
+
+test('blocked or malformed browser storage does not prevent the game starting', () => {
+  const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+  const campus = createCampus({ storage: blocked });campus.context.begin();waitFrames(campus, 5);
+  assert.equal(campus.elements.err.style.display, 'none');assert.equal(campus.elements.quality.value, 'medium');
+  const corrupt = { getItem: key => key === 'dps-campus-discovered' ? 'not-json' : 'unknown', setItem() {} };
+  const other = createCampus({ storage: corrupt });assert.equal(other.elements.discovered.textContent, '0 / 41');assert.equal(other.elements.quality.value, 'medium');
 });
 
 test('a failed local library load can start from the CDN', () => {
