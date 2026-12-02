@@ -31,7 +31,14 @@ These are game spaces; the room allocation and campus layout have not been verif
 - Connecting pathways
 
 ### 🎯 Places to Discover
-The game includes 41 discoverable rooms, including representative classrooms, science and computer labs, library, activity rooms, offices and basement spaces.
+The game includes 41 discoverable rooms, including representative classrooms, science and computer labs, library, activity rooms, offices and basement spaces. Discoveries are saved in the current browser when local storage is available.
+
+### ✨ Interactive campus
+- Open and close entrance doors, classroom doors and the main gate; their handles and leaves move and solid doors block the way.
+- Sit on selected chairs and plaza benches, open teacher and reception drawers, and toggle room lights. Nearby prompts identify the available action.
+- Meet three animated students as they walk, pause, sit and wave. Some seats may be occupied.
+- Use the elevator at the north end of the main corridor, or continue using the stairs and floor shortcuts. Doors wait for people in their path.
+- Explore textured classrooms, landscaped grounds and the updated facade under a sky with drifting clouds. Low, Medium and High graphics settings are available in the HUD; Medium is the default.
 
 ### 🎮 Controls
 | Key | Action |
@@ -41,45 +48,49 @@ The game includes 41 discoverable rooms, including representative classrooms, sc
 | Mouse wheel | Zoom the camera in or out |
 | `Shift` | Run |
 | `Space` | Jump |
+| `E` | Use the nearby door, chair, drawer, switch, elevator or person |
 | `B`, `0`, `1`, `2` | Go to the basement, ground, first or second floor |
 | `R` | Return to the fountain plaza |
 | `Esc` | Release the mouse cursor to use on-screen controls |
 
-On touch devices, use the on-screen joystick to move, drag the scene to orbit, and use the run and jump buttons.
+On touch devices, use the on-screen joystick to move, drag the scene to orbit, and use the **RUN**, **JUMP** and **USE** buttons. On desktop, press `Esc` to release the cursor when using the HUD.
 
-- Walk through doors to discover rooms; the counter tracks rooms found during the current visit.
-- Take the stairs or use the floor selector on the right to travel between floors.
-- Room information appears automatically on entry, and the minimap shows your position and facing direction.
+- Move close to an object and press `E` (or **USE**) when its prompt appears. Press again to close a door or drawer, turn a light back on, or stand up. A chair needs a clear path and space to move.
+- At an elevator landing, press `E` to call it if it is on another floor. Once the doors open, step fully inside and press `E` to ride. The destinations cycle **Ground → 1F → 2F → Basement → Ground**. Wait for the doors to open before leaving.
+- Walk into rooms to discover them. The counter and graphics setting persist in this browser when local storage is permitted; `R` resets the player's position, not discoveries.
+- Take the stairs or use the floor selector on the right to travel between floors. Room information appears automatically on entry, and the minimap shows your position and facing direction.
+- If the scene runs slowly, select **Low** in the HUD to reduce pixel density and disable shadows. **High** increases shadow resolution and pixel density where supported.
 
 ## 🚀 How to Run
 
 ### Option 1: Local HTTP Server
 ```bash
-cd /home/user/D-P-S-Model
+cd D-P-S-Model
 python3 -m http.server 8080
 ```
 Then open http://localhost:8080 in your browser.
 
 ### Option 2: Direct Open
-Open `index.html` directly in any modern web browser (Chrome, Firefox, Edge recommended).
+Open `index.html` directly in a modern WebGL-capable browser. A local HTTP server is recommended for consistent asset loading and browser storage.
 
 ### Regression Tests
 With Node.js 18 or later installed, run:
 ```bash
 node --test tests/campus.test.cjs
 ```
-The tests use the bundled Three.js library with a mocked renderer and DOM, so no additional packages or GPU are required.
+The tests use the bundled Three.js library with a mocked renderer and DOM, so no additional packages or GPU are required. They exercise room access and discovery, the stairs and all elevator stops, controls and animations, interaction reachability and obstacle safety, graphics settings and persistence. Browser/WebGL checks are still useful for visual and device-specific behavior.
 
 ## 📐 Technical Details
 - **Engine**: Three.js r128 (WebGL)
 - **Architecture**: Third-person controller with a camera-relative animated avatar and AABB collision detection
 - **Features**:
-  - Orbit camera that moves closer when walls or ceilings obstruct it
-  - Touch controls and keyboard floor shortcuts
-  - Room discovery counter and live minimap
-  - Static geometry instancing where supported to reduce draw calls
-  - Real-time shadows, ambient and directional lighting, and depth fog
-  - Procedurally generated room labels (canvas textures)
+  - Smooth camera-relative movement and orbit camera that avoids walls and ceilings
+  - Animated player and NPC rigs, interactable objects and a four-stop elevator
+  - Touch controls, keyboard floor shortcuts, persistent discoveries and live minimap
+  - Static and moving geometry instancing where supported, with a non-instanced fallback
+  - Adjustable shadows and pixel density, ambient and directional lighting, fog and a lightweight reflection environment
+  - Locally bundled material textures with procedural fallbacks, and generated room-label textures
+  - Bundled Three.js, with a CDN fallback if the local library cannot load
 
 ## 📍 School Details
 - **Name**: Delhi Public School, Firozabad
